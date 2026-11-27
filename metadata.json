@@ -1,0 +1,6 @@
+{
+  "name": "nexus Voice AI",
+  "description": "Intelligent multilingual voice operations platform for Indian small businesses supporting Kannada, Hindi, and Hinglish.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

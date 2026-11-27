@@ -1,0 +1,760 @@
+{
+  "storeName": "Sri Lakshmi Supermart & Kirana",
+  "storeLocation": "Jayanagar 4th Block, Bengaluru",
+  "inventory": [
+    {
+      "id": "inv-1",
+      "sku": "GRN-001",
+      "name": "Toor Dal",
+      "localNames": [
+        "togari bele",
+        "ತೊಗರಿ ಬೇಳೆ",
+        "arhar dal",
+        "अरहर दाल",
+        "tur dal",
+        "dal",
+        "ಬೇಳೆ"
+      ],
+      "category": "Grains & Pulses",
+      "unit": "kg",
+      "quantity": 42,
+      "minStockLevel": 15,
+      "costPrice": 122,
+      "sellingPrice": 145,
+      "updatedAt": "2026-11-27T08:30:00.000Z"
+    },
+    {
+      "id": "inv-2",
+      "sku": "GRN-002",
+      "name": "Sona Masoori Rice 25kg",
+      "localNames": [
+        "sona masoori",
+        "akki",
+        "ಅಕ್ಕಿ",
+        "chawal",
+        "चावल",
+        "rice",
+        "rice bag"
+      ],
+      "category": "Grains & Pulses",
+      "unit": "bag",
+      "quantity": 18,
+      "minStockLevel": 8,
+      "costPrice": 1210,
+      "sellingPrice": 1380,
+      "updatedAt": "2026-11-27T09:00:00.000Z"
+    },
+    {
+      "id": "inv-3",
+      "sku": "OIL-001",
+      "name": "Fortune Sunflower Oil 1L",
+      "localNames": [
+        "fortune oil",
+        "sunflower oil",
+        "enne",
+        "ಅಡುಗೆ ಎಣ್ಣೆ",
+        "tel",
+        "तेल",
+        "cooking oil"
+      ],
+      "category": "Cooking Oils",
+      "unit": "litre",
+      "quantity": 6,
+      "minStockLevel": 12,
+      "costPrice": 126,
+      "sellingPrice": 142,
+      "updatedAt": "2026-11-27T09:20:00.000Z"
+    },
+    {
+      "id": "inv-4",
+      "sku": "SPC-001",
+      "name": "Tata Salt 1kg",
+      "localNames": [
+        "tata salt",
+        "salt",
+        "uppu",
+        "ಉಪ್ಪು",
+        "namak",
+        "नमक",
+        "tata namak"
+      ],
+      "category": "Staples & Spices",
+      "unit": "packet",
+      "quantity": 35,
+      "minStockLevel": 15,
+      "costPrice": 22,
+      "sellingPrice": 28,
+      "updatedAt": "2026-11-26T16:10:00.000Z"
+    },
+    {
+      "id": "inv-5",
+      "sku": "GRN-003",
+      "name": "Aashirvaad Atta 10kg",
+      "localNames": [
+        "atta",
+        "aashirvaad",
+        "godhi hittu",
+        "ಗೋಧಿ ಹಿಟ್ಟು",
+        "आटा",
+        "wheat flour"
+      ],
+      "category": "Grains & Pulses",
+      "unit": "bag",
+      "quantity": 5,
+      "minStockLevel": 8,
+      "costPrice": 395,
+      "sellingPrice": 445,
+      "updatedAt": "2026-11-27T09:45:00.000Z"
+    },
+    {
+      "id": "inv-6",
+      "sku": "DRY-001",
+      "name": "Nandini GoodLife Milk 500ml",
+      "localNames": [
+        "nandini milk",
+        "milk",
+        "haalu",
+        "ಹಾಲು",
+        "doodh",
+        "दूध"
+      ],
+      "category": "Dairy & Fresh",
+      "unit": "pack",
+      "quantity": 28,
+      "minStockLevel": 20,
+      "costPrice": 24,
+      "sellingPrice": 27,
+      "updatedAt": "2026-11-27T07:15:00.000Z"
+    },
+    {
+      "id": "inv-7",
+      "sku": "BEV-001",
+      "name": "Bru Instant Coffee 200g",
+      "localNames": [
+        "bru coffee",
+        "coffee",
+        "kaapi pudi",
+        "ಕಾಫಿ ಪುಡಿ",
+        "कॉफी"
+      ],
+      "category": "Beverages",
+      "unit": "jar",
+      "quantity": 14,
+      "minStockLevel": 6,
+      "costPrice": 335,
+      "sellingPrice": 385,
+      "updatedAt": "2026-11-25T11:20:00.000Z"
+    },
+    {
+      "id": "inv-8",
+      "sku": "BEV-002",
+      "name": "Red Label Tea 500g",
+      "localNames": [
+        "red label",
+        "tea",
+        "chaha pudi",
+        "ಚಹಾ ಪುಡಿ",
+        "chai patti",
+        "चाय पत्ती"
+      ],
+      "category": "Beverages",
+      "unit": "pack",
+      "quantity": 4,
+      "minStockLevel": 8,
+      "costPrice": 250,
+      "sellingPrice": 290,
+      "updatedAt": "2026-11-27T10:05:00.000Z"
+    },
+    {
+      "id": "inv-9",
+      "sku": "DRY-002",
+      "name": "Amul Butter 500g",
+      "localNames": [
+        "amul butter",
+        "butter",
+        "benne",
+        "ಬೆಣ್ಣೆ",
+        "makhan",
+        "मक्खन"
+      ],
+      "category": "Dairy & Fresh",
+      "unit": "pack",
+      "quantity": 11,
+      "minStockLevel": 6,
+      "costPrice": 258,
+      "sellingPrice": 285,
+      "updatedAt": "2026-11-26T14:40:00.000Z"
+    },
+    {
+      "id": "inv-10",
+      "sku": "GRN-004",
+      "name": "Refined Sugar",
+      "localNames": [
+        "sugar",
+        "sakkare",
+        "ಸಕ್ಕರೆ",
+        "cheeni",
+        "चीनी",
+        "shakkar"
+      ],
+      "category": "Staples & Spices",
+      "unit": "kg",
+      "quantity": 58,
+      "minStockLevel": 20,
+      "costPrice": 39,
+      "sellingPrice": 46,
+      "updatedAt": "2026-11-26T10:00:00.000Z"
+    },
+    {
+      "id": "inv-11",
+      "sku": "HHD-001",
+      "name": "Surf Excel 1kg",
+      "localNames": [
+        "surf excel",
+        "detergent",
+        "soap powder",
+        "ಸರ್ಫ್",
+        "डिटर्जेंट"
+      ],
+      "category": "Household Care",
+      "unit": "pack",
+      "quantity": 9,
+      "minStockLevel": 10,
+      "costPrice": 204,
+      "sellingPrice": 235,
+      "updatedAt": "2026-11-27T08:50:00.000Z"
+    },
+    {
+      "id": "inv-12",
+      "sku": "SNK-001",
+      "name": "Parle-G Family Pack",
+      "localNames": [
+        "parle g",
+        "biscuit",
+        "biskat",
+        "ಬಿಸ್ಕೆಟ್",
+        "बिस्कुट"
+      ],
+      "category": "Snacks & Bakery",
+      "unit": "pack",
+      "quantity": 32,
+      "minStockLevel": 12,
+      "costPrice": 72,
+      "sellingPrice": 85,
+      "updatedAt": "2026-11-25T18:00:00.000Z"
+    }
+  ],
+  "transactions": [
+    {
+      "id": "tx-1001",
+      "type": "sale",
+      "items": [
+        {
+          "itemId": "inv-2",
+          "sku": "GRN-002",
+          "name": "Sona Masoori Rice 25kg",
+          "quantity": 2,
+          "unit": "bag",
+          "unitPrice": 1380,
+          "costPrice": 1210,
+          "total": 2760
+        },
+        {
+          "itemId": "inv-1",
+          "sku": "GRN-001",
+          "name": "Toor Dal",
+          "quantity": 4,
+          "unit": "kg",
+          "unitPrice": 145,
+          "costPrice": 122,
+          "total": 580
+        }
+      ],
+      "totalAmount": 3340,
+      "estimatedProfit": 432,
+      "paymentMethod": "upi",
+      "partyName": "Walk-in Customer",
+      "note": "Morning bulk grocery order",
+      "source": "voice",
+      "language": "Kannada",
+      "createdAt": "2026-11-27T08:45:00.000Z"
+    },
+    {
+      "id": "tx-1002",
+      "type": "sale",
+      "items": [
+        {
+          "itemId": "inv-3",
+          "sku": "OIL-001",
+          "name": "Fortune Sunflower Oil 1L",
+          "quantity": 3,
+          "unit": "litre",
+          "unitPrice": 142,
+          "costPrice": 126,
+          "total": 426
+        },
+        {
+          "itemId": "inv-5",
+          "sku": "GRN-003",
+          "name": "Aashirvaad Atta 10kg",
+          "quantity": 1,
+          "unit": "bag",
+          "unitPrice": 445,
+          "costPrice": 395,
+          "total": 445
+        }
+      ],
+      "totalAmount": 871,
+      "estimatedProfit": 98,
+      "paymentMethod": "credit",
+      "partyName": "Ramesh Sharma",
+      "note": "Added to monthly khata",
+      "source": "voice",
+      "language": "Hinglish",
+      "createdAt": "2026-11-27T09:25:00.000Z"
+    },
+    {
+      "id": "tx-1003",
+      "type": "sale",
+      "items": [
+        {
+          "itemId": "inv-6",
+          "sku": "DRY-001",
+          "name": "Nandini GoodLife Milk 500ml",
+          "quantity": 10,
+          "unit": "pack",
+          "unitPrice": 27,
+          "costPrice": 24,
+          "total": 270
+        },
+        {
+          "itemId": "inv-9",
+          "sku": "DRY-002",
+          "name": "Amul Butter 500g",
+          "quantity": 2,
+          "unit": "pack",
+          "unitPrice": 285,
+          "costPrice": 258,
+          "total": 570
+        },
+        {
+          "itemId": "inv-4",
+          "sku": "SPC-001",
+          "name": "Tata Salt 1kg",
+          "quantity": 4,
+          "unit": "packet",
+          "unitPrice": 28,
+          "costPrice": 22,
+          "total": 112
+        }
+      ],
+      "totalAmount": 952,
+      "estimatedProfit": 108,
+      "paymentMethod": "cash",
+      "partyName": "Sri Sai Darshini Hotel",
+      "note": "Daily dairy counter supply",
+      "source": "manual",
+      "createdAt": "2026-11-27T10:10:00.000Z"
+    },
+    {
+      "id": "tx-1004",
+      "type": "credit_payment",
+      "items": [],
+      "totalAmount": 1000,
+      "estimatedProfit": 0,
+      "paymentMethod": "upi",
+      "partyName": "Kavitha Gowda",
+      "note": "Partial khata settlement via PhonePe",
+      "source": "voice",
+      "language": "Kannada",
+      "createdAt": "2026-11-27T10:40:00.000Z"
+    },
+    {
+      "id": "tx-1005",
+      "type": "purchase",
+      "items": [
+        {
+          "itemId": "inv-10",
+          "sku": "GRN-004",
+          "name": "Refined Sugar",
+          "quantity": 40,
+          "unit": "kg",
+          "unitPrice": 39,
+          "costPrice": 39,
+          "total": 1560
+        }
+      ],
+      "totalAmount": 1560,
+      "estimatedProfit": 0,
+      "paymentMethod": "upi",
+      "partyName": "Yeshwanthpur APMC Wholesale",
+      "note": "Wholesale sugar restock",
+      "source": "manual",
+      "createdAt": "2026-11-26T15:20:00.000Z"
+    },
+    {
+      "id": "tx-1006",
+      "type": "sale",
+      "items": [
+        {
+          "itemId": "inv-7",
+          "sku": "BEV-001",
+          "name": "Bru Instant Coffee 200g",
+          "quantity": 4,
+          "unit": "jar",
+          "unitPrice": 385,
+          "costPrice": 335,
+          "total": 1540
+        },
+        {
+          "itemId": "inv-10",
+          "sku": "GRN-004",
+          "name": "Refined Sugar",
+          "quantity": 15,
+          "unit": "kg",
+          "unitPrice": 46,
+          "costPrice": 39,
+          "total": 690
+        },
+        {
+          "itemId": "inv-12",
+          "sku": "SNK-001",
+          "name": "Parle-G Family Pack",
+          "quantity": 10,
+          "unit": "pack",
+          "unitPrice": 85,
+          "costPrice": 72,
+          "total": 850
+        }
+      ],
+      "totalAmount": 3080,
+      "estimatedProfit": 435,
+      "paymentMethod": "upi",
+      "partyName": "Meena Traders",
+      "source": "voice",
+      "language": "Hindi",
+      "createdAt": "2026-11-26T17:15:00.000Z"
+    },
+    {
+      "id": "tx-1007",
+      "type": "sale",
+      "items": [
+        {
+          "itemId": "inv-2",
+          "sku": "GRN-002",
+          "name": "Sona Masoori Rice 25kg",
+          "quantity": 3,
+          "unit": "bag",
+          "unitPrice": 1380,
+          "costPrice": 1210,
+          "total": 4140
+        },
+        {
+          "itemId": "inv-8",
+          "sku": "BEV-002",
+          "name": "Red Label Tea 500g",
+          "quantity": 3,
+          "unit": "pack",
+          "unitPrice": 290,
+          "costPrice": 250,
+          "total": 870
+        }
+      ],
+      "totalAmount": 5010,
+      "estimatedProfit": 630,
+      "paymentMethod": "cash",
+      "partyName": "Walk-in Customer",
+      "source": "manual",
+      "createdAt": "2026-11-25T13:30:00.000Z"
+    },
+    {
+      "id": "tx-1008",
+      "type": "purchase",
+      "items": [
+        {
+          "itemId": "inv-2",
+          "sku": "GRN-002",
+          "name": "Sona Masoori Rice 25kg",
+          "quantity": 10,
+          "unit": "bag",
+          "unitPrice": 1210,
+          "costPrice": 1210,
+          "total": 12100
+        }
+      ],
+      "totalAmount": 12100,
+      "estimatedProfit": 0,
+      "paymentMethod": "upi",
+      "partyName": "Kaveri Rice Mills",
+      "source": "manual",
+      "createdAt": "2026-11-24T11:00:00.000Z"
+    },
+    {
+      "id": "tx-1009",
+      "type": "sale",
+      "items": [
+        {
+          "itemId": "inv-1",
+          "sku": "GRN-001",
+          "name": "Toor Dal",
+          "quantity": 12,
+          "unit": "kg",
+          "unitPrice": 145,
+          "costPrice": 122,
+          "total": 1740
+        },
+        {
+          "itemId": "inv-11",
+          "sku": "HHD-001",
+          "name": "Surf Excel 1kg",
+          "quantity": 5,
+          "unit": "pack",
+          "unitPrice": 235,
+          "costPrice": 204,
+          "total": 1175
+        }
+      ],
+      "totalAmount": 2915,
+      "estimatedProfit": 431,
+      "paymentMethod": "upi",
+      "partyName": "Walk-in Customer",
+      "source": "voice",
+      "language": "Kannada",
+      "createdAt": "2026-11-24T18:45:00.000Z"
+    },
+    {
+      "id": "tx-1010",
+      "type": "sale",
+      "items": [
+        {
+          "itemId": "inv-5",
+          "sku": "GRN-003",
+          "name": "Aashirvaad Atta 10kg",
+          "quantity": 4,
+          "unit": "bag",
+          "unitPrice": 445,
+          "costPrice": 395,
+          "total": 1780
+        },
+        {
+          "itemId": "inv-3",
+          "sku": "OIL-001",
+          "name": "Fortune Sunflower Oil 1L",
+          "quantity": 8,
+          "unit": "litre",
+          "unitPrice": 142,
+          "costPrice": 126,
+          "total": 1136
+        }
+      ],
+      "totalAmount": 2916,
+      "estimatedProfit": 328,
+      "paymentMethod": "cash",
+      "partyName": "Anand Catering",
+      "source": "manual",
+      "createdAt": "2026-11-23T16:00:00.000Z"
+    },
+    {
+      "id": "tx-1011",
+      "type": "sale",
+      "items": [
+        {
+          "itemId": "inv-2",
+          "sku": "GRN-002",
+          "name": "Sona Masoori Rice 25kg",
+          "quantity": 2,
+          "unit": "bag",
+          "unitPrice": 1380,
+          "costPrice": 1210,
+          "total": 2760
+        },
+        {
+          "itemId": "inv-10",
+          "sku": "GRN-004",
+          "name": "Refined Sugar",
+          "quantity": 20,
+          "unit": "kg",
+          "unitPrice": 46,
+          "costPrice": 39,
+          "total": 920
+        }
+      ],
+      "totalAmount": 3680,
+      "estimatedProfit": 480,
+      "paymentMethod": "upi",
+      "partyName": "Walk-in Customer",
+      "source": "manual",
+      "createdAt": "2026-11-22T14:20:00.000Z"
+    },
+    {
+      "id": "tx-1012",
+      "type": "sale",
+      "items": [
+        {
+          "itemId": "inv-7",
+          "sku": "BEV-001",
+          "name": "Bru Instant Coffee 200g",
+          "quantity": 5,
+          "unit": "jar",
+          "unitPrice": 385,
+          "costPrice": 335,
+          "total": 1925
+        },
+        {
+          "itemId": "inv-4",
+          "sku": "SPC-001",
+          "name": "Tata Salt 1kg",
+          "quantity": 12,
+          "unit": "packet",
+          "unitPrice": 28,
+          "costPrice": 22,
+          "total": 336
+        }
+      ],
+      "totalAmount": 2261,
+      "estimatedProfit": 322,
+      "paymentMethod": "cash",
+      "partyName": "Walk-in Customer",
+      "source": "manual",
+      "createdAt": "2026-11-21T12:10:00.000Z"
+    }
+  ],
+  "creditLedger": [
+    {
+      "id": "cust-1",
+      "customerName": "Ramesh Sharma",
+      "phone": "+91 98450 22104",
+      "balanceDue": 2450,
+      "totalCreditGiven": 3450,
+      "totalPaid": 1000,
+      "lastActivityAt": "2026-11-27T09:25:00.000Z",
+      "status": "due",
+      "entries": [
+        {
+          "id": "ce-1",
+          "type": "debit",
+          "amount": 1579,
+          "description": "Rice, Toor Dal & Spices",
+          "createdAt": "2026-11-23T18:00:00.000Z"
+        },
+        {
+          "id": "ce-2",
+          "type": "payment",
+          "amount": 1000,
+          "paymentMethod": "cash",
+          "description": "Cash payment received",
+          "createdAt": "2026-11-25T11:30:00.000Z"
+        },
+        {
+          "id": "ce-3",
+          "type": "debit",
+          "amount": 1871,
+          "description": "Fortune Oil 3L, Aashirvaad Atta 10kg + Groceries",
+          "transactionId": "tx-1002",
+          "createdAt": "2026-11-27T09:25:00.000Z"
+        }
+      ]
+    },
+    {
+      "id": "cust-2",
+      "customerName": "Kavitha Gowda",
+      "phone": "+91 99001 48219",
+      "balanceDue": 1180,
+      "totalCreditGiven": 2180,
+      "totalPaid": 1000,
+      "lastActivityAt": "2026-11-27T10:40:00.000Z",
+      "status": "due",
+      "entries": [
+        {
+          "id": "ce-4",
+          "type": "debit",
+          "amount": 2180,
+          "description": "Monthly household ration pack",
+          "createdAt": "2026-11-24T19:10:00.000Z"
+        },
+        {
+          "id": "ce-5",
+          "type": "payment",
+          "amount": 1000,
+          "paymentMethod": "upi",
+          "description": "Partial khata settlement via PhonePe",
+          "transactionId": "tx-1004",
+          "createdAt": "2026-11-27T10:40:00.000Z"
+        }
+      ]
+    },
+    {
+      "id": "cust-3",
+      "customerName": "Abdul Rahman",
+      "phone": "+91 98802 77412",
+      "balanceDue": 3820,
+      "totalCreditGiven": 3820,
+      "totalPaid": 0,
+      "lastActivityAt": "2026-11-18T17:45:00.000Z",
+      "status": "overdue",
+      "entries": [
+        {
+          "id": "ce-6",
+          "type": "debit",
+          "amount": 3820,
+          "description": "Catering supplies (Oil, Rice, Dal)",
+          "createdAt": "2026-11-18T17:45:00.000Z"
+        }
+      ]
+    },
+    {
+      "id": "cust-4",
+      "customerName": "Meena Traders",
+      "phone": "+91 97411 63098",
+      "balanceDue": 640,
+      "totalCreditGiven": 2640,
+      "totalPaid": 2000,
+      "lastActivityAt": "2026-11-25T16:20:00.000Z",
+      "status": "due",
+      "entries": [
+        {
+          "id": "ce-7",
+          "type": "debit",
+          "amount": 2640,
+          "description": "Office pantry biscuits & tea",
+          "createdAt": "2026-11-22T13:00:00.000Z"
+        },
+        {
+          "id": "ce-8",
+          "type": "payment",
+          "amount": 2000,
+          "paymentMethod": "upi",
+          "description": "UPI bank transfer",
+          "createdAt": "2026-11-25T16:20:00.000Z"
+        }
+      ]
+    },
+    {
+      "id": "cust-5",
+      "customerName": "Suresh Shetty",
+      "phone": "+91 98441 19530",
+      "balanceDue": 0,
+      "totalCreditGiven": 1950,
+      "totalPaid": 1950,
+      "lastActivityAt": "2026-11-24T10:00:00.000Z",
+      "status": "settled",
+      "entries": [
+        {
+          "id": "ce-9",
+          "type": "debit",
+          "amount": 1950,
+          "description": "Festival groceries",
+          "createdAt": "2026-11-21T15:00:00.000Z"
+        },
+        {
+          "id": "ce-10",
+          "type": "payment",
+          "amount": 1950,
+          "paymentMethod": "cash",
+          "description": "Full balance cleared",
+          "createdAt": "2026-11-24T10:00:00.000Z"
+        }
+      ]
+    }
+  ]
+}
