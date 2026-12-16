@@ -1,12 +1,16 @@
 import { Modality, type LiveServerMessage } from '@google/genai';
 import type { WebSocket } from 'ws';
 import type { LanguageMode } from '../../shared/types.ts';
-import { getGeminiClient } from './geminiClient.ts';
+import { getGeminiLiveClient } from './geminiClient.ts';
 import { buildSystemInstruction, executeGeminiTool, nexusFunctionDeclarations } from './geminiTools.ts';
 import { getDashboardSnapshot } from './operationsService.ts';
 
 interface LiveSessionHandle {
   sendRealtimeInput: (input: { audio?: { data: string; mimeType: string }; text?: string }) => void;
+  sendClientContent: (params: {
+    turns: Array<{ role: string; parts: Array<{ text: string }> }>;
+    turnComplete?: boolean;
+  }) => void;
   sendToolResponse: (params: {
     functionResponses: Array<{
       id?: string;
@@ -25,13 +29,47 @@ function sendJson(ws: WebSocket, payload: Record<string, unknown>): void {
 
 export async function handleLiveVoiceConnection(
   clientWs: WebSocket,
+  uid: string,
   languageMode: LanguageMode = 'auto',
 ): Promise<void> {
   let liveSession: LiveSessionHandle | null = null;
   let isClosing = false;
+  let hasReportedError = false;
+
+  clientWs.on('message', (raw) => {
+    if (!liveSession || isClosing) return;
+    try {
+      const msg = JSON.parse(raw.toString()) as { type?: string; data?: string; text?: string };
+      if (msg.type === 'audio' && msg.data) {
+        liveSession.sendRealtimeInput({
+          audio: {
+            data: msg.data,
+            mimeType: 'audio/pcm;rate=16000',
+          },
+        });
+      } else if (msg.type === 'text' && msg.text) {
+        liveSession.sendClientContent({
+          turns: [{ role: 'user', parts: [{ text: msg.text }] }],
+          turnComplete: true,
+        });
+      }
+    } catch {
+      // Ignore malformed client frames
+    }
+  });
+
+  clientWs.on('close', () => {
+    isClosing = true;
+    try {
+      liveSession?.close();
+    } catch {
+      // Ignore close error
+    }
+    liveSession = null;
+  });
 
   try {
-    const ai = getGeminiClient();
+    const ai = getGeminiLiveClient();
 
     sendJson(clientWs, {
       type: 'status',
@@ -53,16 +91,9 @@ export async function handleLiveVoiceConnection(
         inputAudioTranscription: {},
         outputAudioTranscription: {},
         tools: [{ functionDeclarations: nexusFunctionDeclarations }],
-        systemInstruction: buildSystemInstruction(languageMode),
+        systemInstruction: buildSystemInstruction(uid, languageMode),
       },
       callbacks: {
-        onopen: () => {
-          sendJson(clientWs, {
-            type: 'status',
-            status: 'connected',
-            message: 'Live voice session active',
-          });
-        },
         onmessage: async (message: LiveServerMessage) => {
           if (isClosing) return;
 
@@ -115,7 +146,7 @@ export async function handleLiveVoiceConnection(
                 args,
               });
 
-              const { responsePayload, event } = await executeGeminiTool(toolName, args, 'voice');
+              const { responsePayload, event } = await executeGeminiTool(uid, toolName, args, 'voice');
               sendJson(clientWs, {
                 type: 'tool_event',
                 event,
@@ -128,29 +159,36 @@ export async function handleLiveVoiceConnection(
               });
             }
 
-            // Send refreshed snapshot directly after backend execution
             sendJson(clientWs, {
               type: 'state_snapshot',
-              snapshot: getDashboardSnapshot(),
+              snapshot: getDashboardSnapshot(uid),
             });
 
             liveSession.sendToolResponse({ functionResponses });
           }
         },
         onerror: (err: unknown) => {
+          hasReportedError = true;
           const msg = err instanceof Error ? err.message : 'Gemini Live connection error';
           sendJson(clientWs, {
             type: 'error',
             error: msg,
           });
         },
-        onclose: () => {
+        onclose: (event?: { code?: number; reason?: string }) => {
           if (!isClosing) {
-            sendJson(clientWs, {
-              type: 'status',
-              status: 'disconnected',
-              message: 'Live voice session closed',
-            });
+            if (event?.code && event.code !== 1000 && !hasReportedError) {
+              sendJson(clientWs, {
+                type: 'error',
+                error: event.reason || `Live session closed (code ${event.code}).`,
+              });
+            } else {
+              sendJson(clientWs, {
+                type: 'status',
+                status: 'disconnected',
+                message: 'Live voice session closed',
+              });
+            }
           }
         },
       },
@@ -158,7 +196,6 @@ export async function handleLiveVoiceConnection(
 
     liveSession = session;
 
-    // If client disconnected while connecting, close immediately
     if (isClosing) {
       liveSession.close();
       return;
@@ -176,37 +213,5 @@ export async function handleLiveVoiceConnection(
       error: errorMessage,
     });
     clientWs.close();
-    return;
   }
-
-  clientWs.on('message', (raw) => {
-    if (!liveSession || isClosing) return;
-    try {
-      const msg = JSON.parse(raw.toString()) as { type?: string; data?: string; text?: string };
-      if (msg.type === 'audio' && msg.data) {
-        liveSession.sendRealtimeInput({
-          audio: {
-            data: msg.data,
-            mimeType: 'audio/pcm;rate=16000',
-          },
-        });
-      } else if (msg.type === 'text' && msg.text) {
-        liveSession.sendRealtimeInput({
-          text: msg.text,
-        });
-      }
-    } catch {
-      // Ignore malformed client frames
-    }
-  });
-
-  clientWs.on('close', () => {
-    isClosing = true;
-    try {
-      liveSession?.close();
-    } catch {
-      // Ignore close error
-    }
-    liveSession = null;
-  });
 }

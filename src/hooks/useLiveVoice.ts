@@ -17,20 +17,65 @@ export interface TranscriptEntry {
   toolEvents?: ToolExecutionEvent[];
 }
 
-interface UseLiveVoiceOptions {
-  languageMode: LanguageMode;
-  onSnapshotUpdate: (snapshot: DashboardSnapshot) => void;
+export interface LiveCaption {
+  role: 'user' | 'assistant';
+  text: string;
 }
 
-export function useLiveVoice({ languageMode, onSnapshotUpdate }: UseLiveVoiceOptions) {
+interface UseLiveVoiceOptions {
+  authToken: string | null;
+  languageMode: LanguageMode;
+  onSnapshotUpdate: (snapshot: DashboardSnapshot) => void;
+  onUnauthorized: () => void;
+}
+
+function playVoiceChime(ctx: AudioContext | null, kind: 'start' | 'end' | 'interrupt'): void {
+  if (!ctx || ctx.state === 'closed') return;
+  try {
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+
+    if (kind === 'start') {
+      osc.frequency.setValueAtTime(523.25, now);
+      osc.frequency.exponentialRampToValueAtTime(783.99, now + 0.11);
+    } else if (kind === 'interrupt') {
+      osc.frequency.setValueAtTime(659.25, now);
+      osc.frequency.exponentialRampToValueAtTime(523.25, now + 0.08);
+    } else {
+      osc.frequency.setValueAtTime(587.33, now);
+      osc.frequency.exponentialRampToValueAtTime(392.0, now + 0.12);
+    }
+
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.exponentialRampToValueAtTime(0.08, now + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.16);
+
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.17);
+  } catch {
+    // Ignore audio context scheduling errors
+  }
+}
+
+export function useLiveVoice({
+  authToken,
+  languageMode,
+  onSnapshotUpdate,
+  onUnauthorized,
+}: UseLiveVoiceOptions) {
   const [status, setStatus] = useState<VoiceStatus>('idle');
   const [isMuted, setIsMuted] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [liveCaption, setLiveCaption] = useState<LiveCaption | null>(null);
   const [transcript, setTranscript] = useState<TranscriptEntry[]>([
     {
       id: 'welcome-1',
       role: 'assistant',
-      text: 'Namaskara! I am nexus Voice AI. Speak in Kannada, Hindi, Hinglish, or English to manage inventory, record sales, update khata credit, or check daily reports.',
+      text: 'Namaskara! Tap the orb and speak naturally in Kannada, Hindi, Hinglish, or English to manage inventory, record sales, update khata credit, or check daily reports.',
       timestamp: new Date().toISOString(),
     },
   ]);
@@ -75,34 +120,35 @@ export function useLiveVoice({ languageMode, onSnapshotUpdate }: UseLiveVoiceOpt
     nextStartTimeRef.current = 0;
   }, []);
 
-  const appendTranscriptChunk = useCallback(
-    (role: 'user' | 'assistant', chunk: string) => {
-      if (!chunk) return;
-      setTranscript((prev) => {
-        const last = prev[prev.length - 1];
-        if (last && last.role === role && last.isPartial) {
-          const updated = [...prev];
-          updated[updated.length - 1] = {
-            ...last,
-            text: last.text + chunk,
-            timestamp: new Date().toISOString(),
-          };
-          return updated;
-        }
-        return [
-          ...prev,
-          {
-            id: `${role}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-            role,
-            text: chunk,
-            timestamp: new Date().toISOString(),
-            isPartial: true,
-          },
-        ];
-      });
-    },
-    [],
-  );
+  const appendTranscriptChunk = useCallback((role: 'user' | 'assistant', chunk: string) => {
+    if (!chunk) return;
+    setTranscript((prev) => {
+      const last = prev[prev.length - 1];
+      let nextText = chunk;
+      if (last && last.role === role && last.isPartial) {
+        nextText = last.text + chunk;
+        setLiveCaption({ role, text: nextText });
+        const updated = [...prev];
+        updated[updated.length - 1] = {
+          ...last,
+          text: nextText,
+          timestamp: new Date().toISOString(),
+        };
+        return updated;
+      }
+      setLiveCaption({ role, text: nextText });
+      return [
+        ...prev,
+        {
+          id: `${role}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          role,
+          text: nextText,
+          timestamp: new Date().toISOString(),
+          isPartial: true,
+        },
+      ];
+    });
+  }, []);
 
   const finalizePartialTurns = useCallback((attachTools = false) => {
     setTranscript((prev) => {
@@ -126,57 +172,90 @@ export function useLiveVoice({ languageMode, onSnapshotUpdate }: UseLiveVoiceOpt
     });
   }, []);
 
+  const cleanupResources = useCallback(
+    (playEndTone = false) => {
+      stopOutputPlayback();
+
+      if (playEndTone && outputCtxRef.current) {
+        playVoiceChime(outputCtxRef.current, 'end');
+      }
+
+      if (processorRef.current) {
+        try {
+          processorRef.current.disconnect();
+        } catch {
+          // Ignore
+        }
+        processorRef.current = null;
+      }
+
+      if (mediaStreamRef.current) {
+        for (const track of mediaStreamRef.current.getTracks()) {
+          track.stop();
+        }
+        mediaStreamRef.current = null;
+      }
+
+      if (inputCtxRef.current) {
+        void inputCtxRef.current.close().catch(() => {});
+        inputCtxRef.current = null;
+      }
+
+      if (outputCtxRef.current) {
+        const ctxToClose = outputCtxRef.current;
+        outputCtxRef.current = null;
+        setTimeout(() => {
+          void ctxToClose.close().catch(() => {});
+        }, playEndTone ? 200 : 0);
+      }
+
+      inputAnalyserRef.current = null;
+      outputAnalyserRef.current = null;
+
+      if (wsRef.current) {
+        try {
+          wsRef.current.close();
+        } catch {
+          // Ignore
+        }
+        wsRef.current = null;
+      }
+
+      finalizePartialTurns(true);
+    },
+    [finalizePartialTurns, stopOutputPlayback],
+  );
+
   const disconnect = useCallback(() => {
-    stopOutputPlayback();
-
-    if (processorRef.current) {
-      try {
-        processorRef.current.disconnect();
-      } catch {
-        // Ignore
-      }
-      processorRef.current = null;
-    }
-
-    if (mediaStreamRef.current) {
-      for (const track of mediaStreamRef.current.getTracks()) {
-        track.stop();
-      }
-      mediaStreamRef.current = null;
-    }
-
-    if (inputCtxRef.current) {
-      void inputCtxRef.current.close().catch(() => {});
-      inputCtxRef.current = null;
-    }
-
-    if (outputCtxRef.current) {
-      void outputCtxRef.current.close().catch(() => {});
-      outputCtxRef.current = null;
-    }
-
-    inputAnalyserRef.current = null;
-    outputAnalyserRef.current = null;
-
-    if (wsRef.current) {
-      try {
-        wsRef.current.close();
-      } catch {
-        // Ignore
-      }
-      wsRef.current = null;
-    }
-
-    finalizePartialTurns(true);
+    const wasActive =
+      statusRef.current === 'listening' ||
+      statusRef.current === 'speaking' ||
+      statusRef.current === 'thinking';
+    cleanupResources(wasActive);
+    setLiveCaption(null);
     updateStatus('idle');
+  }, [cleanupResources, updateStatus]);
+
+  const interruptSpeech = useCallback(() => {
+    if (statusRef.current !== 'speaking') return;
+    stopOutputPlayback();
+    playVoiceChime(outputCtxRef.current, 'interrupt');
+    finalizePartialTurns(true);
+    updateStatus('listening');
   }, [finalizePartialTurns, stopOutputPlayback, updateStatus]);
 
   const connect = useCallback(async () => {
-    if (statusRef.current === 'connecting' || statusRef.current === 'listening' || statusRef.current === 'speaking') {
+    if (
+      statusRef.current === 'connecting' ||
+      statusRef.current === 'listening' ||
+      statusRef.current === 'speaking' ||
+      statusRef.current === 'thinking'
+    ) {
       return;
     }
 
     setErrorMessage(null);
+    setLiveCaption(null);
     updateStatus('connecting');
 
     try {
@@ -208,11 +287,20 @@ export function useLiveVoice({ languageMode, onSnapshotUpdate }: UseLiveVoiceOpt
       outputAnalyser.connect(outputCtx.destination);
       outputAnalyserRef.current = outputAnalyser;
 
+      if (!authToken) {
+        throw new Error('Authentication required before starting live voice.');
+      }
+
       const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-      const ws = new WebSocket(`${protocol}//${window.location.host}/ws/live?lang=${languageMode}`);
+      const ws = new WebSocket(
+        `${protocol}//${window.location.host}/ws/live?lang=${languageMode}&token=${encodeURIComponent(authToken)}`,
+      );
       wsRef.current = ws;
 
-      ws.onopen = () => {
+      let micStarted = false;
+      const startMicStreaming = () => {
+        if (micStarted) return;
+        micStarted = true;
         const source = inputCtx.createMediaStreamSource(stream);
         const processor = inputCtx.createScriptProcessor(4096, 1, 1);
         const silentGain = inputCtx.createGain();
@@ -246,9 +334,10 @@ export function useLiveVoice({ languageMode, onSnapshotUpdate }: UseLiveVoiceOpt
         };
 
         if (msg.type === 'status' && msg.status === 'connected') {
+          startMicStreaming();
+          playVoiceChime(outputCtxRef.current, 'start');
           updateStatus('listening');
         } else if (msg.type === 'input_transcript' && msg.text) {
-          // Finalize any prior assistant partial turn when user speaks
           setTranscript((prev) =>
             prev.map((e) => (e.role === 'assistant' && e.isPartial ? { ...e, isPartial: false } : e)),
           );
@@ -261,6 +350,9 @@ export function useLiveVoice({ languageMode, onSnapshotUpdate }: UseLiveVoiceOpt
         } else if (msg.type === 'audio' && msg.data && outputCtxRef.current && outputAnalyserRef.current) {
           updateStatus('speaking');
           const ctx = outputCtxRef.current;
+          if (ctx.state === 'suspended') {
+            void ctx.resume().catch(() => {});
+          }
           const audioBuffer = base64Int16ToAudioBuffer(ctx, msg.data, 24000);
           const source = ctx.createBufferSource();
           source.buffer = audioBuffer;
@@ -320,18 +412,21 @@ export function useLiveVoice({ languageMode, onSnapshotUpdate }: UseLiveVoiceOpt
           }
         } else if (msg.type === 'error') {
           setErrorMessage(msg.error || 'Voice stream encountered an error.');
+          cleanupResources(false);
           updateStatus('error');
         }
       };
 
       ws.onerror = () => {
         setErrorMessage('WebSocket connection to live voice service failed.');
+        cleanupResources(false);
         updateStatus('error');
       };
 
       ws.onclose = () => {
         if (statusRef.current !== 'idle' && statusRef.current !== 'error') {
-          disconnect();
+          cleanupResources(false);
+          updateStatus('idle');
         }
       };
     } catch (err) {
@@ -340,17 +435,16 @@ export function useLiveVoice({ languageMode, onSnapshotUpdate }: UseLiveVoiceOpt
           ? err.message
           : 'Microphone access denied or unavailable. You can still type voice commands below.';
       setErrorMessage(msg);
-      disconnect();
+      cleanupResources(false);
       updateStatus('error');
     }
-  }, [appendTranscriptChunk, disconnect, finalizePartialTurns, languageMode, stopOutputPlayback, updateStatus]);
+  }, [appendTranscriptChunk, authToken, cleanupResources, finalizePartialTurns, languageMode, stopOutputPlayback, updateStatus]);
 
   const sendLiveText = useCallback(
     async (text: string) => {
       const clean = text.trim();
       if (!clean) return;
 
-      // Always add user message to transcript immediately
       setTranscript((prev) => [
         ...prev.map((e) => ({ ...e, isPartial: false })),
         {
@@ -360,23 +454,29 @@ export function useLiveVoice({ languageMode, onSnapshotUpdate }: UseLiveVoiceOpt
           timestamp: new Date().toISOString(),
         },
       ]);
+      setLiveCaption({ role: 'user', text: clean });
 
-      // If WebSocket live session is connected, stream straight into Gemini Live!
       if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
         updateStatus('thinking');
         wsRef.current.send(JSON.stringify({ type: 'text', text: clean }));
         return;
       }
 
-      // Otherwise execute via Gemini function-calling REST endpoint
       updateStatus('thinking');
       setErrorMessage(null);
       try {
         const res = await fetch('/api/assistant/execute', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: {
+            'Content-Type': 'application/json',
+            ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
+          },
           body: JSON.stringify({ command: clean, languageMode }),
         });
+        if (res.status === 401) {
+          onUnauthorized();
+          throw new Error('Session expired. Please sign in again.');
+        }
         const data = (await res.json()) as {
           ok: boolean;
           reply?: string;
@@ -397,12 +497,14 @@ export function useLiveVoice({ languageMode, onSnapshotUpdate }: UseLiveVoiceOpt
           onSnapshotUpdateRef.current(data.snapshot);
         }
 
+        const replyText = data.reply || 'Done.';
+        setLiveCaption({ role: 'assistant', text: replyText });
         setTranscript((prev) => [
           ...prev,
           {
             id: `assistant-${Date.now()}`,
             role: 'assistant',
-            text: data.reply || 'Done.',
+            text: replyText,
             timestamp: new Date().toISOString(),
             toolEvents: data.toolEvents,
           },
@@ -423,7 +525,7 @@ export function useLiveVoice({ languageMode, onSnapshotUpdate }: UseLiveVoiceOpt
         updateStatus('idle');
       }
     },
-    [languageMode, updateStatus],
+    [authToken, languageMode, onUnauthorized, updateStatus],
   );
 
   const toggleMute = useCallback(() => {
@@ -447,18 +549,20 @@ export function useLiveVoice({ languageMode, onSnapshotUpdate }: UseLiveVoiceOpt
 
   useEffect(() => {
     return () => {
-      disconnect();
+      cleanupResources(false);
     };
-  }, [disconnect]);
+  }, [cleanupResources]);
 
   return {
     status,
     isMuted,
     errorMessage,
+    liveCaption,
     transcript,
     toolEvents,
     connect,
     disconnect,
+    interruptSpeech,
     toggleMute,
     sendLiveText,
     getFrequencyBands,

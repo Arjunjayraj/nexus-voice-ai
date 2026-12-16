@@ -4,6 +4,37 @@ export type TransactionType = 'sale' | 'purchase' | 'credit_payment' | 'stock_ad
 
 export type LanguageMode = 'auto' | 'kn' | 'hi' | 'hinglish';
 
+export type BusinessType =
+  | 'Hotel & Restaurant'
+  | 'Kirana & Grocery'
+  | 'Bakery & Cafe'
+  | 'Medical & Pharmacy'
+  | 'Hardware & Electronics'
+  | 'General Retail';
+
+export interface ShopProfile {
+  shopName: string;
+  businessType: BusinessType;
+  ownerName: string;
+  ownerAvatar?: string;
+  phone: string;
+  location: string;
+  gstin?: string;
+  upiId?: string;
+  defaultLanguage: LanguageMode;
+  lowStockAlertsEnabled: boolean;
+  updatedAt: string;
+}
+
+export interface AuthUser {
+  uid: string;
+  email: string;
+  ownerName: string;
+  photoURL?: string;
+  emailVerified: boolean;
+  role: 'owner';
+}
+
 export interface InventoryItem {
   id: string;
   sku: string;
@@ -97,6 +128,7 @@ export interface AnalyticsSeriesPoint {
 }
 
 export interface DashboardSnapshot {
+  shopProfile: ShopProfile;
   storeName: string;
   storeLocation: string;
   inventory: InventoryItem[];
@@ -119,8 +151,7 @@ export interface ToolExecutionEvent {
 }
 
 export interface StoreDatabaseState {
-  storeName: string;
-  storeLocation: string;
+  shopProfile: ShopProfile;
   inventory: InventoryItem[];
   transactions: Transaction[];
   creditLedger: CustomerCredit[];

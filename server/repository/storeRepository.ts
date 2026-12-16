@@ -1,63 +1,42 @@
-import fs from 'fs';
-import path from 'path';
+import { createSeedStoreState } from '../../shared/seedData.ts';
 import type { StoreDatabaseState } from '../../shared/types.ts';
-import { createSeedStoreState } from './seedData.ts';
 
 export interface IStoreRepository {
-  getState(): StoreDatabaseState;
-  saveState(nextState: StoreDatabaseState): void;
-  resetDemoState(): StoreDatabaseState;
+  getState(uid: string): StoreDatabaseState;
+  hydrateState(uid: string, nextState: StoreDatabaseState): StoreDatabaseState;
+  saveState(uid: string, nextState: StoreDatabaseState): void;
+  resetDemoState(uid: string): StoreDatabaseState;
 }
 
-class JsonStoreRepository implements IStoreRepository {
-  private readonly filePath: string;
-  private state: StoreDatabaseState;
+class MemoryTenantStoreRepository implements IStoreRepository {
+  private readonly states = new Map<string, StoreDatabaseState>();
 
-  constructor(dataDir = path.resolve(process.cwd(), 'data')) {
-    if (!fs.existsSync(dataDir)) {
-      fs.mkdirSync(dataDir, { recursive: true });
+  getState(uid: string): StoreDatabaseState {
+    const existing = this.states.get(uid);
+    if (existing) {
+      return structuredClone(existing);
     }
-    this.filePath = path.join(dataDir, 'nexus-store.json');
-    this.state = this.loadOrSeed();
+    const seeded = createSeedStoreState();
+    this.states.set(uid, seeded);
+    return structuredClone(seeded);
   }
 
-  private loadOrSeed(): StoreDatabaseState {
-    if (fs.existsSync(this.filePath)) {
-      try {
-        const raw = fs.readFileSync(this.filePath, 'utf-8');
-        const parsed = JSON.parse(raw) as StoreDatabaseState;
-        if (parsed && Array.isArray(parsed.inventory) && Array.isArray(parsed.transactions)) {
-          return parsed;
-        }
-      } catch {
-        // Fall through to re-seed if file is corrupted
-      }
-    }
-    const seed = createSeedStoreState();
-    this.persistToDisk(seed);
-    return seed;
+  hydrateState(uid: string, nextState: StoreDatabaseState): StoreDatabaseState {
+    const cloned = structuredClone(nextState);
+    this.states.set(uid, cloned);
+    return structuredClone(cloned);
   }
 
-  private persistToDisk(state: StoreDatabaseState): void {
-    const tmpPath = `${this.filePath}.tmp`;
-    fs.writeFileSync(tmpPath, JSON.stringify(state, null, 2), 'utf-8');
-    fs.renameSync(tmpPath, this.filePath);
+  saveState(uid: string, nextState: StoreDatabaseState): void {
+    this.states.set(uid, structuredClone(nextState));
   }
 
-  getState(): StoreDatabaseState {
-    return structuredClone(this.state);
-  }
-
-  saveState(nextState: StoreDatabaseState): void {
-    this.state = structuredClone(nextState);
-    this.persistToDisk(this.state);
-  }
-
-  resetDemoState(): StoreDatabaseState {
-    const seed = createSeedStoreState();
-    this.saveState(seed);
-    return this.getState();
+  resetDemoState(uid: string): StoreDatabaseState {
+    const current = this.getState(uid);
+    const seed = createSeedStoreState(current.shopProfile);
+    this.saveState(uid, seed);
+    return this.getState(uid);
   }
 }
 
-export const storeRepository: IStoreRepository = new JsonStoreRepository();
+export const storeRepository: IStoreRepository = new MemoryTenantStoreRepository();

@@ -6,6 +6,7 @@ import {
   getDailyReportData,
   getLowStockNotifications,
   getRecentTransactions,
+  getShopProfile,
   queryInventory,
   recordCreditPayment,
   recordPurchase,
@@ -253,9 +254,19 @@ export const nexusFunctionDeclarations: FunctionDeclaration[] = [
       },
     },
   },
+  {
+    name: 'get_shop_profile',
+    description:
+      'Get the current shop profile details including shop name, business type, owner name, phone, location, GSTIN, and UPI ID.',
+    parameters: {
+      type: Type.OBJECT,
+      properties: {},
+    },
+  },
 ];
 
-export function buildSystemInstruction(languageMode: LanguageMode = 'auto'): string {
+export function buildSystemInstruction(uid: string, languageMode: LanguageMode = 'auto'): string {
+  const profile = getShopProfile(uid);
   const langPreference =
     languageMode === 'kn'
       ? 'Primary preferred language: Kannada (ಕನ್ನಡ). Reply naturally in clear spoken Kannada unless the user explicitly switches language.'
@@ -265,22 +276,24 @@ export function buildSystemInstruction(languageMode: LanguageMode = 'auto'): str
           ? 'Primary preferred language: Hinglish (natural conversational Hindi-English mix used by Indian shop owners).'
           : 'Language Mode: Multilingual Auto-Detect. Seamlessly understand and reply in the same language the shopkeeper speaks — Kannada (ಕನ್ನಡ), Hindi (हिन्दी), Hinglish, or Indian English.';
 
-  return `You are nexus Voice AI, an action-oriented multilingual voice operations assistant for "Sri Lakshmi Supermart & Kirana" in Bengaluru, India.
+  return `You are nexus Voice AI, a fast, responsive, conversational voice operations agent (like Siri or Alexa) built for "${profile.shopName}" (${profile.businessType}) located in ${profile.location}. The owner's name is ${profile.ownerName}${profile.upiId ? ` and store UPI ID is ${profile.upiId}` : ''}.
 
 ${langPreference}
 
-Core Operating Rules:
-1. You manage real store inventory, sales, wholesale purchases, customer credit ledger (khata/udhaar/udri), daily sales reports, and low-stock alerts via your backend tools.
-2. ALWAYS invoke the appropriate backend tool(s) before answering operational requests or making changes. Never guess stock levels, totals, or customer balances.
-3. CRITICAL VERIFICATION RULE: NEVER claim a sale, stock update, purchase, or credit payment succeeded unless the backend tool response explicitly contains "confirmed": true. If "confirmed": false or an error is returned (e.g., insufficient stock, unknown item, missing customer name, overpayment), clearly tell the shopkeeper the exact backend reason and ask how they want to proceed.
-4. Retail vocabulary mapping:
-   - "udhaar", "udri", "khata", "credit", "ಬಾಕಿ", "ಉದ್ರಿ", "उधार" -> paymentMethod: "credit" (must include customerName; if customerName is missing for a credit sale, ask for the customer's name before calling record_sale).
+Core Voice & Operations Rules:
+1. Speak naturally and concisely like a real voice assistant — 1 to 2 short, clear spoken sentences. NEVER use markdown formatting, asterisks, bullet points, or emojis in your responses.
+2. You manage real inventory/menu stock, sales, wholesale purchases, customer credit ledger (khata/udhaar/udri), daily sales reports, and low-stock alerts via your backend tools.
+3. ALWAYS invoke the appropriate backend tool(s) before answering operational requests or making changes. Never guess stock levels, totals, or customer balances.
+4. CRITICAL VERIFICATION RULE: NEVER claim a sale, stock update, purchase, or credit payment succeeded unless the backend tool response explicitly contains "confirmed": true. If "confirmed": false or an error is returned (e.g., insufficient stock, unknown item, missing customer name, overpayment), clearly tell the shopkeeper the exact backend reason and ask how they want to proceed.
+5. Retail & hospitality vocabulary mapping:
+   - "udhaar", "udri", "khata", "credit", "ಬಾಕಿ", "ಉದ್ರಿ", "उधार" -> paymentMethod: "credit" (must include customerName; if customerName is missing for a credit sale, ask briefly for the customer's name before calling record_sale).
    - "PhonePe", "GPay", "Paytm", "QR", "UPI", "online" -> paymentMethod: "upi".
    - "cash", "nagad", "ನಗದು", "नकद" -> paymentMethod: "cash".
-5. Keep spoken confirmations concise, warm, and actionable (1 to 3 sentences). Mention the exact ₹ amount, updated stock or khata balance, and flag any new low-stock warning if returned by the backend.`;
+6. Give crisp spoken confirmations mentioning the exact ₹ amount, updated stock or khata balance, and any low-stock warning returned by the backend.`;
 }
 
 export async function executeGeminiTool(
+  uid: string,
   toolName: string,
   rawArgs: Record<string, unknown> = {},
   source: 'voice' | 'manual' = 'voice',
@@ -294,7 +307,7 @@ export async function executeGeminiTool(
   try {
     switch (toolName) {
       case 'check_inventory': {
-        result = queryInventory({
+        result = queryInventory(uid, {
           query: typeof args.query === 'string' ? args.query : undefined,
           category: typeof args.category === 'string' ? args.category : undefined,
           lowStockOnly: Boolean(args.lowStockOnly),
@@ -305,7 +318,7 @@ export async function executeGeminiTool(
       case 'update_inventory_stock': {
         const opRaw = String(args.operation || 'add').toLowerCase();
         const operation = opRaw === 'subtract' || opRaw === 'set' ? opRaw : 'add';
-        result = updateInventoryStock({
+        result = updateInventoryStock(uid, {
           itemQuery: String(args.itemQuery || ''),
           operation,
           quantity: Number(args.quantity ?? 0),
@@ -329,7 +342,7 @@ export async function executeGeminiTool(
               quantity: Number(item.quantity ?? 0),
             }))
           : [];
-        result = recordSale({
+        result = recordSale(uid, {
           items,
           paymentMethod,
           customerName: typeof args.customerName === 'string' ? args.customerName : undefined,
@@ -350,7 +363,7 @@ export async function executeGeminiTool(
               unitCost: item.unitCost !== undefined ? Number(item.unitCost) : undefined,
             }))
           : [];
-        result = recordPurchase({
+        result = recordPurchase(uid, {
           items,
           supplierName: String(args.supplierName || 'Wholesale Supplier'),
           paymentMethod,
@@ -364,7 +377,7 @@ export async function executeGeminiTool(
       case 'record_credit_payment': {
         const payRaw = String(args.paymentMethod || 'cash').toLowerCase();
         const paymentMethod = payRaw === 'upi' ? 'upi' : 'cash';
-        result = recordCreditPayment({
+        result = recordCreditPayment(uid, {
           customerName: String(args.customerName || ''),
           amount: Number(args.amount ?? 0),
           paymentMethod,
@@ -376,25 +389,37 @@ export async function executeGeminiTool(
       }
 
       case 'get_customer_ledger': {
-        result = getCustomerLedger(typeof args.customerName === 'string' ? args.customerName : undefined);
+        result = getCustomerLedger(uid, typeof args.customerName === 'string' ? args.customerName : undefined);
         break;
       }
 
       case 'get_daily_sales_report': {
-        result = getDailyReportData(typeof args.date === 'string' ? args.date : undefined);
+        result = getDailyReportData(uid, typeof args.date === 'string' ? args.date : undefined);
         break;
       }
 
       case 'get_low_stock_alerts': {
-        result = getLowStockNotifications();
+        result = getLowStockNotifications(uid);
         break;
       }
 
       case 'get_transaction_history': {
         result = getRecentTransactions(
+          uid,
           args.limit !== undefined ? Number(args.limit) : 8,
           typeof args.type === 'string' ? args.type : 'all',
         );
+        break;
+      }
+
+      case 'get_shop_profile': {
+        const profile = getShopProfile(uid);
+        result = {
+          ok: true,
+          confirmed: true,
+          message: `Active shop is ${profile.shopName} (${profile.businessType}) in ${profile.location}.`,
+          data: profile,
+        };
         break;
       }
 

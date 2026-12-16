@@ -36,6 +36,7 @@ async function generateWithRetry(
 }
 
 export async function executeTextCommand(
+  uid: string,
   command: string,
   languageMode: LanguageMode = 'auto',
 ): Promise<{
@@ -56,7 +57,7 @@ export async function executeTextCommand(
         model: 'gemini-4-hydrogen',
         contents,
         config: {
-          systemInstruction: buildSystemInstruction(languageMode),
+          systemInstruction: buildSystemInstruction(uid, languageMode),
           tools: [{ functionDeclarations: nexusFunctionDeclarations }],
         },
       }),
@@ -71,6 +72,7 @@ export async function executeTextCommand(
 
       for (const call of functionCalls) {
         const { responsePayload, event } = await executeGeminiTool(
+          uid,
           call.name || '',
           (call.args as Record<string, unknown>) || {},
           'voice',
@@ -99,6 +101,6 @@ export async function executeTextCommand(
   return {
     reply: finalReply || 'Operation processed. Please check the updated store dashboard.',
     toolEvents,
-    snapshot: getDashboardSnapshot(),
+    snapshot: getDashboardSnapshot(uid),
   };
 }

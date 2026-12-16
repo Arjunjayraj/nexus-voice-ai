@@ -1,0 +1,229 @@
+{
+  "entities": {
+    "Shop": {
+      "title": "Shop",
+      "description": "Store profile and operational configuration owned by a single authenticated shopkeeper.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the shop owner (matches document ID)."
+        },
+        "shopName": {
+          "type": "string",
+          "description": "Display name of the shop, hotel, or retail store."
+        },
+        "businessType": {
+          "type": "string",
+          "enum": [
+            "Hotel & Restaurant",
+            "Kirana & Grocery",
+            "Bakery & Cafe",
+            "Medical & Pharmacy",
+            "Hardware & Electronics",
+            "General Retail"
+          ],
+          "description": "Business category determining sample catalog and voice context."
+        },
+        "ownerName": {
+          "type": "string",
+          "description": "Full name of the shop owner or manager."
+        },
+        "ownerAvatar": {
+          "type": "string",
+          "maxLength": 80000,
+          "description": "Optional owner profile photo data URL, HTTPS URL, or 'none' when removed."
+        },
+        "phone": {
+          "type": "string",
+          "description": "Contact phone number."
+        },
+        "location": {
+          "type": "string",
+          "description": "City, neighborhood, or street address of the shop."
+        },
+        "gstin": {
+          "type": "string",
+          "description": "Optional GST identification number."
+        },
+        "upiId": {
+          "type": "string",
+          "description": "Optional merchant UPI handle."
+        },
+        "defaultLanguage": {
+          "type": "string",
+          "enum": ["auto", "kn", "hi", "hinglish"],
+          "description": "Preferred speech recognition and reply language."
+        },
+        "lowStockAlertsEnabled": {
+          "type": "boolean",
+          "description": "Whether voice alerts announce low stock warnings."
+        },
+        "seeded": {
+          "type": "boolean",
+          "description": "Tracks whether initial catalog and demo ledger data were seeded."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp."
+        }
+      },
+      "required": [
+        "ownerId",
+        "shopName",
+        "businessType",
+        "ownerName",
+        "location",
+        "defaultLanguage",
+        "lowStockAlertsEnabled",
+        "seeded",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "InventoryItem": {
+      "title": "InventoryItem",
+      "description": "SKU item tracked in the shop inventory catalog.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string" },
+        "id": { "type": "string" },
+        "sku": { "type": "string" },
+        "name": { "type": "string" },
+        "localNames": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "category": { "type": "string" },
+        "unit": { "type": "string" },
+        "quantity": { "type": "number" },
+        "minStockLevel": { "type": "number" },
+        "costPrice": { "type": "number" },
+        "sellingPrice": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "id",
+        "sku",
+        "name",
+        "localNames",
+        "category",
+        "unit",
+        "quantity",
+        "minStockLevel",
+        "costPrice",
+        "sellingPrice",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StoreTransaction": {
+      "title": "StoreTransaction",
+      "description": "Confirmed sale, purchase, credit payment, or stock adjustment record.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string" },
+        "id": { "type": "string" },
+        "type": {
+          "type": "string",
+          "enum": ["sale", "purchase", "credit_payment", "stock_adjustment"]
+        },
+        "items": {
+          "type": "array",
+          "items": { "type": "object" }
+        },
+        "totalAmount": { "type": "number" },
+        "estimatedProfit": { "type": "number" },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["cash", "upi", "credit"]
+        },
+        "partyName": { "type": "string" },
+        "note": { "type": "string" },
+        "source": {
+          "type": "string",
+          "enum": ["voice", "manual"]
+        },
+        "language": { "type": "string" },
+        "occurredAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "id",
+        "type",
+        "items",
+        "totalAmount",
+        "estimatedProfit",
+        "paymentMethod",
+        "source",
+        "occurredAt",
+        "createdAt"
+      ]
+    },
+    "CustomerCredit": {
+      "title": "CustomerCredit",
+      "description": "Customer khata / udhaar credit balance and itemized history.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string" },
+        "id": { "type": "string" },
+        "customerName": { "type": "string" },
+        "phone": { "type": "string" },
+        "balanceDue": { "type": "number" },
+        "totalCreditGiven": { "type": "number" },
+        "totalPaid": { "type": "number" },
+        "lastActivityAt": { "type": "string", "format": "date-time" },
+        "status": {
+          "type": "string",
+          "enum": ["settled", "due", "overdue"]
+        },
+        "entries": {
+          "type": "array",
+          "items": { "type": "object" }
+        },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "id",
+        "customerName",
+        "balanceDue",
+        "totalCreditGiven",
+        "totalPaid",
+        "lastActivityAt",
+        "status",
+        "entries",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/shops/{shopId}": {
+      "schema": { "$ref": "#/entities/Shop" },
+      "description": "Owner shop configuration document keyed by Firebase Auth UID."
+    },
+    "/shops/{shopId}/inventory/{itemId}": {
+      "schema": { "$ref": "#/entities/InventoryItem" },
+      "description": "Inventory catalog items belonging to the shop."
+    },
+    "/shops/{shopId}/transactions/{txId}": {
+      "schema": { "$ref": "#/entities/StoreTransaction" },
+      "description": "Immutable-by-default confirmed sales, purchases, and credit payment transactions."
+    },
+    "/shops/{shopId}/creditLedger/{customerId}": {
+      "schema": { "$ref": "#/entities/CustomerCredit" },
+      "description": "Customer khata balances and repayment history belonging to the shop."
+    }
+  }
+}

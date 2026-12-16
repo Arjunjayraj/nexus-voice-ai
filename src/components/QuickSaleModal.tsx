@@ -78,28 +78,28 @@ export function QuickSaleModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
-      <div className="w-full max-w-md rounded-xl border border-white/[0.12] bg-[#0B1224] p-6">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#241D1A]/40 p-4 backdrop-blur-xs">
+      <div className="w-full max-w-md rounded-xl border border-[#E4DDD0] bg-white p-6 shadow-lg">
         <div className="flex items-center justify-between">
-          <h3 className="text-lg font-semibold text-slate-100">
+          <h3 className="text-lg font-semibold text-[#241D1A]">
             {mode === 'sale' ? 'Record Store Sale' : 'Record Stock Purchase'}
           </h3>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="rounded-lg p-1.5 text-slate-400 hover:bg-white/[0.06] hover:text-white"
+            className="rounded-lg p-1.5 text-[#665B52] hover:bg-[#F1ECE1] hover:text-[#241D1A]"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        <div className="mt-4 grid grid-cols-2 gap-1 rounded-lg border border-white/[0.08] bg-[#060B18] p-1">
+        <div className="mt-4 grid grid-cols-2 gap-1 rounded-lg border border-[#E4DDD0] bg-[#F1ECE1] p-1">
           <button
             type="button"
             onClick={() => setMode('sale')}
             className={`rounded-md py-1.5 text-xs font-medium transition-colors ${
-              mode === 'sale' ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-white'
+              mode === 'sale' ? 'bg-white text-[#241D1A] shadow-xs' : 'text-[#665B52] hover:text-[#241D1A]'
             }`}
           >
             Customer Sale
@@ -108,7 +108,7 @@ export function QuickSaleModal({
             type="button"
             onClick={() => setMode('purchase')}
             className={`rounded-md py-1.5 text-xs font-medium transition-colors ${
-              mode === 'purchase' ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-white'
+              mode === 'purchase' ? 'bg-white text-[#241D1A] shadow-xs' : 'text-[#665B52] hover:text-[#241D1A]'
             }`}
           >
             Supplier Purchase
@@ -117,11 +117,11 @@ export function QuickSaleModal({
 
         <form onSubmit={handleSubmit} className="mt-4 space-y-4">
           <div>
-            <label className="block text-xs font-medium text-slate-300 mb-1.5">Product</label>
+            <label className="block text-xs font-medium text-[#4C423B] mb-1.5">Product</label>
             <select
               value={activeItem?.sku ?? ''}
               onChange={(e) => setSelectedSku(e.target.value)}
-              className="min-h-[40px] w-full rounded-lg border border-white/[0.1] bg-[#060B18] px-3 text-sm text-slate-100 focus:border-blue-500 focus:outline-none"
+              className="min-h-[40px] w-full rounded-lg border border-[#D5CBB9] bg-[#FAF8F5] px-3 text-sm text-[#241D1A] focus:border-[#2D4A3E] focus:bg-white focus:outline-none"
             >
               {inventory.map((item) => (
                 <option key={item.sku} value={item.sku}>
@@ -133,7 +133,7 @@ export function QuickSaleModal({
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-medium text-slate-300 mb-1.5">
+              <label className="block text-xs font-medium text-[#4C423B] mb-1.5">
                 Quantity ({activeItem?.unit ?? 'unit'})
               </label>
               <input
@@ -143,22 +143,22 @@ export function QuickSaleModal({
                 required
                 value={quantity}
                 onChange={(e) => setQuantity(e.target.value)}
-                className="min-h-[40px] w-full rounded-lg border border-white/[0.1] bg-[#060B18] px-3 text-sm font-mono text-slate-100 focus:border-blue-500 focus:outline-none"
+                className="min-h-[40px] w-full rounded-lg border border-[#D5CBB9] bg-[#FAF8F5] px-3 text-sm font-mono text-[#241D1A] focus:border-[#2D4A3E] focus:bg-white focus:outline-none"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-slate-300 mb-1.5">
+              <label className="block text-xs font-medium text-[#4C423B] mb-1.5">
                 Total Estimate
               </label>
-              <div className="flex min-h-[40px] items-center rounded-lg border border-white/[0.08] bg-[#101932] px-3 font-mono text-sm font-semibold text-sky-300 tabular-nums">
+              <div className="flex min-h-[40px] items-center rounded-lg border border-[#C5D5CD] bg-[#EDF3F0] px-3 font-mono text-sm font-semibold text-[#2D4A3E] tabular-nums">
                 {formatINR(estTotal)}
               </div>
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-300 mb-1.5">Payment Method</label>
+            <label className="block text-xs font-medium text-[#4C423B] mb-1.5">Payment Method</label>
             <div className="grid grid-cols-3 gap-2">
               {(['upi', 'cash', 'credit'] as const).map((m) => (
                 <button
@@ -167,8 +167,8 @@ export function QuickSaleModal({
                   onClick={() => setPaymentMethod(m)}
                   className={`rounded-lg border py-2 text-xs font-medium uppercase transition-colors ${
                     paymentMethod === m
-                      ? 'border-blue-500 bg-blue-600/20 text-white'
-                      : 'border-white/[0.1] bg-[#060B18] text-slate-400 hover:text-slate-200'
+                      ? 'border-[#2D4A3E] bg-[#EDF3F0] text-[#2D4A3E]'
+                      : 'border-[#D5CBB9] bg-white text-[#665B52] hover:text-[#241D1A]'
                   }`}
                 >
                   {m === 'credit' ? 'Credit / Khata' : m}
@@ -178,7 +178,7 @@ export function QuickSaleModal({
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-300 mb-1.5">
+            <label className="block text-xs font-medium text-[#4C423B] mb-1.5">
               {mode === 'sale'
                 ? paymentMethod === 'credit'
                   ? 'Customer Name (Required for Khata)'
@@ -193,24 +193,28 @@ export function QuickSaleModal({
               placeholder={
                 mode === 'sale' ? 'e.g. Ramesh Sharma' : 'e.g. Yeshwanthpur APMC Wholesale'
               }
-              className="min-h-[40px] w-full rounded-lg border border-white/[0.1] bg-[#060B18] px-3 text-sm text-slate-100 focus:border-blue-500 focus:outline-none"
+              className="min-h-[40px] w-full rounded-lg border border-[#D5CBB9] bg-[#FAF8F5] px-3 text-sm text-[#241D1A] focus:border-[#2D4A3E] focus:bg-white focus:outline-none"
             />
           </div>
 
-          {errorMsg && <p className="text-xs text-rose-300">{errorMsg}</p>}
+          {errorMsg && (
+            <p className="rounded-lg border border-[#F1C7B6] bg-[#FDF2ED] px-3 py-2 text-xs text-[#A74A29]">
+              {errorMsg}
+            </p>
+          )}
 
           <div className="flex justify-end gap-2 pt-2">
             <button
               type="button"
               onClick={onClose}
-              className="rounded-lg border border-white/[0.1] px-4 py-2 text-sm text-slate-300 hover:text-white"
+              className="rounded-lg border border-[#D5CBB9] px-4 py-2 text-sm text-[#4C423B] hover:bg-[#F1ECE1]"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={submitting}
-              className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-500 disabled:opacity-50"
+              className="rounded-lg bg-[#D96B43] px-4 py-2 text-sm font-medium text-white hover:bg-[#C25A34] disabled:opacity-50"
             >
               {submitting ? 'Confirming...' : mode === 'sale' ? 'Confirm Sale' : 'Confirm Purchase'}
             </button>

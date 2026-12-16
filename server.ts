@@ -3,27 +3,46 @@ import http from 'http';
 import path from 'path';
 import fs from 'fs';
 import express from 'express';
-import { WebSocketServer } from 'ws';
-import type { LanguageMode } from './shared/types.ts';
+import { WebSocketServer, type WebSocket } from 'ws';
+import type { BusinessType, LanguageMode, StoreDatabaseState } from './shared/types.ts';
+import {
+  requireAuth,
+  verifyFirebaseToken,
+  type AuthenticatedRequest,
+} from './server/services/authService.ts';
 import { executeTextCommand } from './server/services/commandAssistant.ts';
 import { handleLiveVoiceConnection } from './server/services/liveVoiceBridge.ts';
 import {
+  applyBusinessPreset,
+  deleteCustomerCredit,
   getDashboardSnapshot,
+  getShopProfile,
+  hydrateUserStore,
   recordCreditPayment,
   recordPurchase,
   recordSale,
   resetDemoDataset,
   subscribeStateChanges,
   updateInventoryStock,
+  updateShopProfile,
+  upsertCustomerCredit,
 } from './server/services/operationsService.ts';
 
 const PORT = Number(process.env.PORT) || 3000;
 
+const VALID_BUSINESS_TYPES: BusinessType[] = [
+  'Hotel & Restaurant',
+  'Kirana & Grocery',
+  'Bakery & Cafe',
+  'Medical & Pharmacy',
+  'Hardware & Electronics',
+  'General Retail',
+];
+
 async function startServer() {
   const app = express();
-  app.use(express.json({ limit: '2mb' }));
+  app.use(express.json({ limit: '4mb' }));
 
-  // Health & Dashboard snapshot
   app.get('/api/health', (_req, res) => {
     res.json({
       ok: true,
@@ -32,12 +51,83 @@ async function startServer() {
     });
   });
 
-  app.get('/api/dashboard', (_req, res) => {
-    res.json(getDashboardSnapshot());
+  app.get('/api/auth/session', requireAuth, (req: AuthenticatedRequest, res) => {
+    const uid = req.authUser!.uid;
+    res.json({
+      ok: true,
+      user: req.authUser,
+      shopProfile: getShopProfile(uid),
+    });
   });
 
-  // Inventory stock update / new SKU
-  app.post('/api/inventory/update', (req, res) => {
+  // Hydrate server runtime cache from Firestore after client loads user's shop
+  app.post('/api/store/hydrate', requireAuth, (req: AuthenticatedRequest, res) => {
+    const uid = req.authUser!.uid;
+    const body = req.body as { state?: StoreDatabaseState } | undefined;
+    if (!body?.state || !body.state.shopProfile || !Array.isArray(body.state.inventory)) {
+      res.status(400).json({ ok: false, error: 'Valid store state is required.' });
+      return;
+    }
+    const snapshot = hydrateUserStore(uid, body.state);
+    res.json({ ok: true, snapshot });
+  });
+
+  app.get('/api/dashboard', requireAuth, (req: AuthenticatedRequest, res) => {
+    res.json(getDashboardSnapshot(req.authUser!.uid));
+  });
+
+  app.get('/api/profile', requireAuth, (req: AuthenticatedRequest, res) => {
+    res.json({ ok: true, shopProfile: getShopProfile(req.authUser!.uid) });
+  });
+
+  app.put('/api/profile', requireAuth, (req: AuthenticatedRequest, res) => {
+    const uid = req.authUser!.uid;
+    const body = req.body ?? {};
+    const businessType = VALID_BUSINESS_TYPES.includes(body.businessType)
+      ? (body.businessType as BusinessType)
+      : undefined;
+    const defaultLanguage: LanguageMode | undefined =
+      body.defaultLanguage === 'kn' ||
+      body.defaultLanguage === 'hi' ||
+      body.defaultLanguage === 'hinglish' ||
+      body.defaultLanguage === 'auto'
+        ? body.defaultLanguage
+        : undefined;
+
+    const result = updateShopProfile(uid, {
+      shopName: typeof body.shopName === 'string' ? body.shopName : undefined,
+      businessType,
+      ownerName: typeof body.ownerName === 'string' ? body.ownerName : undefined,
+      ownerAvatar: typeof body.ownerAvatar === 'string' ? body.ownerAvatar : undefined,
+      phone: typeof body.phone === 'string' ? body.phone : undefined,
+      location: typeof body.location === 'string' ? body.location : undefined,
+      gstin: typeof body.gstin === 'string' ? body.gstin : undefined,
+      upiId: typeof body.upiId === 'string' ? body.upiId : undefined,
+      defaultLanguage,
+      lowStockAlertsEnabled:
+        typeof body.lowStockAlertsEnabled === 'boolean' ? body.lowStockAlertsEnabled : undefined,
+    });
+
+    res.status(result.ok ? 200 : 400).json({
+      ...result,
+      snapshot: getDashboardSnapshot(uid),
+    });
+  });
+
+  app.post('/api/profile/preset', requireAuth, (req: AuthenticatedRequest, res) => {
+    const uid = req.authUser!.uid;
+    const body = req.body ?? {};
+    const businessType = VALID_BUSINESS_TYPES.includes(body.businessType)
+      ? (body.businessType as BusinessType)
+      : 'Hotel & Restaurant';
+    const shopName = typeof body.shopName === 'string' ? body.shopName : 'Sri Sai Darshini Hotel';
+
+    const snapshot = applyBusinessPreset(uid, { shopName, businessType });
+    res.json({ ok: true, snapshot });
+  });
+
+  app.post('/api/inventory/update', requireAuth, (req: AuthenticatedRequest, res) => {
+    const uid = req.authUser!.uid;
     const body = req.body ?? {};
     const itemQuery = typeof body.itemQuery === 'string' ? body.itemQuery : '';
     const operation =
@@ -49,7 +139,7 @@ async function startServer() {
       return;
     }
 
-    const result = updateInventoryStock({
+    const result = updateInventoryStock(uid, {
       itemQuery,
       operation,
       quantity,
@@ -64,18 +154,18 @@ async function startServer() {
 
     res.status(result.ok ? 200 : 400).json({
       ...result,
-      snapshot: getDashboardSnapshot(),
+      snapshot: getDashboardSnapshot(uid),
     });
   });
 
-  // Record a sale
-  app.post('/api/sales', (req, res) => {
+  app.post('/api/sales', requireAuth, (req: AuthenticatedRequest, res) => {
+    const uid = req.authUser!.uid;
     const body = req.body ?? {};
     const paymentMethod =
       body.paymentMethod === 'upi' || body.paymentMethod === 'credit' ? body.paymentMethod : 'cash';
     const items = Array.isArray(body.items) ? body.items : [];
 
-    const result = recordSale({
+    const result = recordSale(uid, {
       items: items.map((i: Record<string, unknown>) => ({
         itemQuery: String(i.itemQuery || ''),
         quantity: Number(i.quantity),
@@ -88,18 +178,18 @@ async function startServer() {
 
     res.status(result.ok ? 200 : 400).json({
       ...result,
-      snapshot: getDashboardSnapshot(),
+      snapshot: getDashboardSnapshot(uid),
     });
   });
 
-  // Record a supplier purchase
-  app.post('/api/purchases', (req, res) => {
+  app.post('/api/purchases', requireAuth, (req: AuthenticatedRequest, res) => {
+    const uid = req.authUser!.uid;
     const body = req.body ?? {};
     const paymentMethod =
       body.paymentMethod === 'cash' || body.paymentMethod === 'credit' ? body.paymentMethod : 'upi';
     const items = Array.isArray(body.items) ? body.items : [];
 
-    const result = recordPurchase({
+    const result = recordPurchase(uid, {
       items: items.map((i: Record<string, unknown>) => ({
         itemQuery: String(i.itemQuery || ''),
         quantity: Number(i.quantity),
@@ -113,16 +203,16 @@ async function startServer() {
 
     res.status(result.ok ? 200 : 400).json({
       ...result,
-      snapshot: getDashboardSnapshot(),
+      snapshot: getDashboardSnapshot(uid),
     });
   });
 
-  // Record a customer credit payment
-  app.post('/api/ledger/payment', (req, res) => {
+  app.post('/api/ledger/payment', requireAuth, (req: AuthenticatedRequest, res) => {
+    const uid = req.authUser!.uid;
     const body = req.body ?? {};
     const paymentMethod = body.paymentMethod === 'upi' ? 'upi' : 'cash';
 
-    const result = recordCreditPayment({
+    const result = recordCreditPayment(uid, {
       customerName: typeof body.customerName === 'string' ? body.customerName : '',
       amount: Number(body.amount),
       paymentMethod,
@@ -132,12 +222,71 @@ async function startServer() {
 
     res.status(result.ok ? 200 : 400).json({
       ...result,
-      snapshot: getDashboardSnapshot(),
+      snapshot: getDashboardSnapshot(uid),
     });
   });
 
-  // Execute a text/quick command through Gemini function calling
-  app.post('/api/assistant/execute', async (req, res) => {
+  app.post('/api/ledger/customer', requireAuth, (req: AuthenticatedRequest, res) => {
+    const uid = req.authUser!.uid;
+    const body = req.body ?? {};
+    const result = upsertCustomerCredit(uid, {
+      customerName: typeof body.customerName === 'string' ? body.customerName : '',
+      phone: typeof body.phone === 'string' ? body.phone : undefined,
+      status:
+        body.status === 'settled' || body.status === 'due' || body.status === 'overdue'
+          ? body.status
+          : undefined,
+      totalCreditGiven: Number(body.totalCreditGiven ?? 0),
+      totalPaid: Number(body.totalPaid ?? 0),
+      balanceDue: Number(body.balanceDue ?? 0),
+      lastActivityAt: typeof body.lastActivityAt === 'string' ? body.lastActivityAt : undefined,
+      note: typeof body.note === 'string' ? body.note : undefined,
+    });
+
+    res.status(result.ok ? 200 : 400).json({
+      ...result,
+      snapshot: getDashboardSnapshot(uid),
+    });
+  });
+
+  app.put('/api/ledger/customer/:id', requireAuth, (req: AuthenticatedRequest, res) => {
+    const uid = req.authUser!.uid;
+    const body = req.body ?? {};
+    const customerId = String(req.params.id || '');
+    const result = upsertCustomerCredit(uid, {
+      customerId,
+      customerName: typeof body.customerName === 'string' ? body.customerName : '',
+      phone: typeof body.phone === 'string' ? body.phone : undefined,
+      status:
+        body.status === 'settled' || body.status === 'due' || body.status === 'overdue'
+          ? body.status
+          : undefined,
+      totalCreditGiven: Number(body.totalCreditGiven ?? 0),
+      totalPaid: Number(body.totalPaid ?? 0),
+      balanceDue: Number(body.balanceDue ?? 0),
+      lastActivityAt: typeof body.lastActivityAt === 'string' ? body.lastActivityAt : undefined,
+      note: typeof body.note === 'string' ? body.note : undefined,
+    });
+
+    res.status(result.ok ? 200 : 400).json({
+      ...result,
+      snapshot: getDashboardSnapshot(uid),
+    });
+  });
+
+  app.delete('/api/ledger/customer/:id', requireAuth, (req: AuthenticatedRequest, res) => {
+    const uid = req.authUser!.uid;
+    const customerId = String(req.params.id || '');
+    const result = deleteCustomerCredit(uid, customerId);
+
+    res.status(result.ok ? 200 : 400).json({
+      ...result,
+      snapshot: getDashboardSnapshot(uid),
+    });
+  });
+
+  app.post('/api/assistant/execute', requireAuth, async (req: AuthenticatedRequest, res) => {
+    const uid = req.authUser!.uid;
     const body = req.body ?? {};
     const command = typeof body.command === 'string' ? body.command.trim() : '';
     const languageMode: LanguageMode =
@@ -151,7 +300,7 @@ async function startServer() {
     }
 
     try {
-      const outcome = await executeTextCommand(command, languageMode);
+      const outcome = await executeTextCommand(uid, command, languageMode);
       res.json({ ok: true, ...outcome });
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Failed to execute Gemini command.';
@@ -159,15 +308,13 @@ async function startServer() {
     }
   });
 
-  // Reset demo data
-  app.post('/api/demo/reset', (_req, res) => {
-    const snapshot = resetDemoDataset();
+  app.post('/api/demo/reset', requireAuth, (req: AuthenticatedRequest, res) => {
+    const snapshot = resetDemoDataset(req.authUser!.uid);
     res.json({ ok: true, snapshot });
   });
 
   const httpServer = http.createServer(app);
 
-  // Serve Vite middleware in dev or built dist in prod
   const isProd = process.env.NODE_ENV === 'production';
   if (!isProd) {
     const { createServer: createViteServer } = await import('vite');
@@ -197,12 +344,12 @@ async function startServer() {
 
   const liveWss = new WebSocketServer({ noServer: true });
   const stateWss = new WebSocketServer({ noServer: true });
+  const stateSocketUids = new WeakMap<WebSocket, string>();
 
-  // Broadcast store changes to all subscribed dashboard clients
-  subscribeStateChanges((snapshot) => {
+  subscribeStateChanges(({ uid, snapshot }) => {
     const payload = JSON.stringify({ type: 'snapshot', snapshot });
     for (const client of stateWss.clients) {
-      if (client.readyState === 1) {
+      if (client.readyState === 1 && stateSocketUids.get(client) === uid) {
         client.send(payload);
       }
     }
@@ -211,25 +358,38 @@ async function startServer() {
   httpServer.on('upgrade', (request, socket, head) => {
     const protocol = request.headers['sec-websocket-protocol'];
     if (protocol === 'vite-hmr' || protocol === 'vite-ping') {
-      // Handled by Vite's attached WebSocket listener
       return;
     }
 
-    const reqUrl = new URL(request.url || '/', `http://${request.headers.host || 'localhost'}`);
-    if (reqUrl.pathname === '/ws/live') {
-      const langParam = reqUrl.searchParams.get('lang');
-      const languageMode: LanguageMode =
-        langParam === 'kn' || langParam === 'hi' || langParam === 'hinglish' ? langParam : 'auto';
-      liveWss.handleUpgrade(request, socket, head, (ws) => {
-        void handleLiveVoiceConnection(ws, languageMode);
-      });
-    } else if (reqUrl.pathname === '/ws/state') {
-      stateWss.handleUpgrade(request, socket, head, (ws) => {
-        ws.send(JSON.stringify({ type: 'snapshot', snapshot: getDashboardSnapshot() }));
-      });
-    } else {
-      socket.destroy();
-    }
+    void (async () => {
+      const reqUrl = new URL(request.url || '/', `http://${request.headers.host || 'localhost'}`);
+      if (reqUrl.pathname !== '/ws/live' && reqUrl.pathname !== '/ws/state') {
+        socket.destroy();
+        return;
+      }
+
+      const token = reqUrl.searchParams.get('token') || '';
+      const user = await verifyFirebaseToken(token);
+      if (!user) {
+        socket.write('HTTP/1.1 401 Unauthorized\r\n\r\n');
+        socket.destroy();
+        return;
+      }
+
+      if (reqUrl.pathname === '/ws/live') {
+        const langParam = reqUrl.searchParams.get('lang');
+        const languageMode: LanguageMode =
+          langParam === 'kn' || langParam === 'hi' || langParam === 'hinglish' ? langParam : 'auto';
+        liveWss.handleUpgrade(request, socket, head, (ws) => {
+          void handleLiveVoiceConnection(ws, user.uid, languageMode);
+        });
+      } else if (reqUrl.pathname === '/ws/state') {
+        stateWss.handleUpgrade(request, socket, head, (ws) => {
+          stateSocketUids.set(ws, user.uid);
+          ws.send(JSON.stringify({ type: 'snapshot', snapshot: getDashboardSnapshot(user.uid) }));
+        });
+      }
+    })();
   });
 
   httpServer.listen(PORT, '0.0.0.0', () => {

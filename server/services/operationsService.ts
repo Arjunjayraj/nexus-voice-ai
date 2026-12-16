@@ -1,11 +1,15 @@
 import { randomUUID } from 'crypto';
+import { createSeedStoreState } from '../../shared/seedData.ts';
 import type {
   AnalyticsSeriesPoint,
+  BusinessType,
   CustomerCredit,
   DailySalesReport,
   DashboardSnapshot,
   InventoryItem,
+  LanguageMode,
   PaymentMethod,
+  ShopProfile,
   StoreDatabaseState,
   Transaction,
   TransactionItem,
@@ -20,7 +24,7 @@ export interface OperationResult<T = unknown> {
   error?: string;
 }
 
-type StateListener = (snapshot: DashboardSnapshot) => void;
+type StateListener = (payload: { uid: string; snapshot: DashboardSnapshot }) => void;
 const listeners = new Set<StateListener>();
 
 export function subscribeStateChanges(listener: StateListener): () => void {
@@ -28,11 +32,11 @@ export function subscribeStateChanges(listener: StateListener): () => void {
   return () => listeners.delete(listener);
 }
 
-function notifyStateChange(): void {
-  const snapshot = getDashboardSnapshot();
+function notifyStateChange(uid: string): void {
+  const snapshot = getDashboardSnapshot(uid);
   for (const listener of listeners) {
     try {
-      listener(snapshot);
+      listener({ uid, snapshot });
     } catch {
       // Ignore closed/stale listener
     }
@@ -47,7 +51,6 @@ function findInventoryItem(inventory: InventoryItem[], query: string): Inventory
   const q = normalize(query);
   if (!q) return undefined;
 
-  // 1. Exact SKU or Name or Alias
   const exact = inventory.find(
     (item) =>
       normalize(item.sku) === q ||
@@ -56,7 +59,6 @@ function findInventoryItem(inventory: InventoryItem[], query: string): Inventory
   );
   if (exact) return exact;
 
-  // 2. Substring match on name or local aliases
   const substring = inventory.find(
     (item) =>
       normalize(item.name).includes(q) ||
@@ -68,7 +70,6 @@ function findInventoryItem(inventory: InventoryItem[], query: string): Inventory
   );
   if (substring) return substring;
 
-  // 3. Token overlap scoring
   const qTokens = q.split(' ').filter((t) => t.length >= 2);
   let bestItem: InventoryItem | undefined;
   let bestScore = 0;
@@ -197,8 +198,15 @@ export function build7DayAnalytics(state: StoreDatabaseState): AnalyticsSeriesPo
   return points;
 }
 
-export function getDashboardSnapshot(): DashboardSnapshot {
-  const state = storeRepository.getState();
+export function hydrateUserStore(uid: string, nextState: StoreDatabaseState): DashboardSnapshot {
+  storeRepository.hydrateState(uid, nextState);
+  const snapshot = getDashboardSnapshot(uid);
+  notifyStateChange(uid);
+  return snapshot;
+}
+
+export function getDashboardSnapshot(uid: string): DashboardSnapshot {
+  const state = storeRepository.getState(uid);
   const lowStockAlerts = state.inventory
     .filter((item) => item.quantity <= item.minStockLevel)
     .sort((a, b) => a.quantity - a.minStockLevel - (b.quantity - b.minStockLevel));
@@ -210,8 +218,9 @@ export function getDashboardSnapshot(): DashboardSnapshot {
   const sortedLedger = [...state.creditLedger].sort((a, b) => b.balanceDue - a.balanceDue);
 
   return {
-    storeName: state.storeName,
-    storeLocation: state.storeLocation,
+    shopProfile: state.shopProfile,
+    storeName: state.shopProfile.shopName,
+    storeLocation: state.shopProfile.location,
     inventory: state.inventory,
     transactions: sortedTransactions,
     creditLedger: sortedLedger,
@@ -222,12 +231,125 @@ export function getDashboardSnapshot(): DashboardSnapshot {
   };
 }
 
-export function queryInventory(params: {
-  query?: string;
-  category?: string;
-  lowStockOnly?: boolean;
-}): OperationResult<InventoryItem[]> {
-  const state = storeRepository.getState();
+export function getShopProfile(uid: string): ShopProfile {
+  return storeRepository.getState(uid).shopProfile;
+}
+
+export function updateShopProfile(
+  uid: string,
+  updates: {
+    shopName?: string;
+    businessType?: BusinessType;
+    ownerName?: string;
+    ownerAvatar?: string;
+    phone?: string;
+    location?: string;
+    gstin?: string;
+    upiId?: string;
+    defaultLanguage?: LanguageMode;
+    lowStockAlertsEnabled?: boolean;
+  },
+): OperationResult<ShopProfile> {
+  const state = storeRepository.getState(uid);
+  const current = state.shopProfile;
+
+  const nextName = updates.shopName !== undefined ? updates.shopName.trim() : current.shopName;
+  if (!nextName) {
+    return {
+      ok: false,
+      confirmed: false,
+      message: 'Shop name cannot be empty.',
+      error: 'INVALID_SHOP_NAME',
+    };
+  }
+
+  let nextAvatar = current.ownerAvatar;
+  if (updates.ownerAvatar !== undefined) {
+    const trimmedAvatar = updates.ownerAvatar.trim();
+    if (trimmedAvatar.length > 80000) {
+      return {
+        ok: false,
+        confirmed: false,
+        message: 'Profile photo is too large. Please choose a smaller image.',
+        error: 'AVATAR_TOO_LARGE',
+      };
+    }
+    if (
+      trimmedAvatar === '' ||
+      trimmedAvatar === 'none' ||
+      trimmedAvatar.startsWith('data:image/') ||
+      trimmedAvatar.startsWith('https://')
+    ) {
+      nextAvatar = trimmedAvatar || undefined;
+    } else {
+      return {
+        ok: false,
+        confirmed: false,
+        message: 'Unsupported profile photo format.',
+        error: 'INVALID_AVATAR',
+      };
+    }
+  }
+
+  const nextProfile: ShopProfile = {
+    shopName: nextName,
+    businessType: updates.businessType ?? current.businessType,
+    ownerName: updates.ownerName !== undefined ? updates.ownerName.trim() || current.ownerName : current.ownerName,
+    ownerAvatar: nextAvatar,
+    phone: updates.phone !== undefined ? updates.phone.trim() : current.phone,
+    location: updates.location !== undefined ? updates.location.trim() || current.location : current.location,
+    gstin: updates.gstin !== undefined ? updates.gstin.trim() : current.gstin,
+    upiId: updates.upiId !== undefined ? updates.upiId.trim() : current.upiId,
+    defaultLanguage: updates.defaultLanguage ?? current.defaultLanguage,
+    lowStockAlertsEnabled:
+      updates.lowStockAlertsEnabled !== undefined
+        ? Boolean(updates.lowStockAlertsEnabled)
+        : current.lowStockAlertsEnabled,
+    updatedAt: new Date().toISOString(),
+  };
+
+  state.shopProfile = nextProfile;
+  storeRepository.saveState(uid, state);
+  notifyStateChange(uid);
+
+  return {
+    ok: true,
+    confirmed: true,
+    message: `Shop profile updated for ${nextProfile.shopName}.`,
+    data: nextProfile,
+  };
+}
+
+export function applyBusinessPreset(
+  uid: string,
+  params: {
+    shopName: string;
+    businessType: BusinessType;
+  },
+): DashboardSnapshot {
+  const current = storeRepository.getState(uid);
+  const nextProfile: ShopProfile = {
+    ...current.shopProfile,
+    shopName: params.shopName.trim() || current.shopProfile.shopName,
+    businessType: params.businessType,
+    updatedAt: new Date().toISOString(),
+  };
+  const seeded = createSeedStoreState(nextProfile);
+  storeRepository.saveState(uid, seeded);
+  const snapshot = getDashboardSnapshot(uid);
+  notifyStateChange(uid);
+  return snapshot;
+}
+
+export function queryInventory(
+  uid: string,
+  params: {
+    query?: string;
+    category?: string;
+    lowStockOnly?: boolean;
+  },
+): OperationResult<InventoryItem[]> {
+  const state = storeRepository.getState(uid);
   let items = state.inventory;
 
   if (params.category) {
@@ -262,19 +384,22 @@ export function queryInventory(params: {
   };
 }
 
-export function updateInventoryStock(params: {
-  itemQuery: string;
-  operation: 'add' | 'subtract' | 'set';
-  quantity: number;
-  sellingPrice?: number;
-  costPrice?: number;
-  minStockLevel?: number;
-  unit?: string;
-  category?: string;
-  createIfMissing?: boolean;
-  source?: 'voice' | 'manual';
-  language?: string;
-}): OperationResult<{ item: InventoryItem; transaction?: Transaction }> {
+export function updateInventoryStock(
+  uid: string,
+  params: {
+    itemQuery: string;
+    operation: 'add' | 'subtract' | 'set';
+    quantity: number;
+    sellingPrice?: number;
+    costPrice?: number;
+    minStockLevel?: number;
+    unit?: string;
+    category?: string;
+    createIfMissing?: boolean;
+    source?: 'voice' | 'manual';
+    language?: string;
+  },
+): OperationResult<{ item: InventoryItem; transaction?: Transaction }> {
   const quantity = Number(params.quantity);
   if (!Number.isFinite(quantity) || quantity < 0) {
     return {
@@ -285,7 +410,7 @@ export function updateInventoryStock(params: {
     };
   }
 
-  const state = storeRepository.getState();
+  const state = storeRepository.getState(uid);
   let item = findInventoryItem(state.inventory, params.itemQuery);
   const now = new Date().toISOString();
 
@@ -372,8 +497,8 @@ export function updateInventoryStock(params: {
   };
 
   state.transactions.unshift(tx);
-  storeRepository.saveState(state);
-  notifyStateChange();
+  storeRepository.saveState(uid, state);
+  notifyStateChange(uid);
 
   return {
     ok: true,
@@ -383,14 +508,17 @@ export function updateInventoryStock(params: {
   };
 }
 
-export function recordSale(params: {
-  items: Array<{ itemQuery: string; quantity: number }>;
-  paymentMethod: PaymentMethod;
-  customerName?: string;
-  note?: string;
-  source?: 'voice' | 'manual';
-  language?: string;
-}): OperationResult<{ transaction: Transaction; updatedCustomer?: CustomerCredit; lowStockWarnings: string[] }> {
+export function recordSale(
+  uid: string,
+  params: {
+    items: Array<{ itemQuery: string; quantity: number }>;
+    paymentMethod: PaymentMethod;
+    customerName?: string;
+    note?: string;
+    source?: 'voice' | 'manual';
+    language?: string;
+  },
+): OperationResult<{ transaction: Transaction; updatedCustomer?: CustomerCredit; lowStockWarnings: string[] }> {
   if (!Array.isArray(params.items) || params.items.length === 0) {
     return {
       ok: false,
@@ -409,11 +537,10 @@ export function recordSale(params: {
     };
   }
 
-  const state = storeRepository.getState();
+  const state = storeRepository.getState(uid);
   const txItems: TransactionItem[] = [];
   const deductions: Array<{ item: InventoryItem; qty: number }> = [];
 
-  // Pre-validate every line item atomically before mutating state
   for (const line of params.items) {
     const qty = Number(line.quantity);
     if (!Number.isFinite(qty) || qty <= 0) {
@@ -524,8 +651,8 @@ export function recordSale(params: {
     updatedCustomer = customer;
   }
 
-  storeRepository.saveState(state);
-  notifyStateChange();
+  storeRepository.saveState(uid, state);
+  notifyStateChange(uid);
 
   return {
     ok: true,
@@ -535,14 +662,17 @@ export function recordSale(params: {
   };
 }
 
-export function recordPurchase(params: {
-  items: Array<{ itemQuery: string; quantity: number; unitCost?: number }>;
-  supplierName: string;
-  paymentMethod: 'cash' | 'upi' | 'credit';
-  note?: string;
-  source?: 'voice' | 'manual';
-  language?: string;
-}): OperationResult<{ transaction: Transaction }> {
+export function recordPurchase(
+  uid: string,
+  params: {
+    items: Array<{ itemQuery: string; quantity: number; unitCost?: number }>;
+    supplierName: string;
+    paymentMethod: 'cash' | 'upi' | 'credit';
+    note?: string;
+    source?: 'voice' | 'manual';
+    language?: string;
+  },
+): OperationResult<{ transaction: Transaction }> {
   if (!Array.isArray(params.items) || params.items.length === 0) {
     return {
       ok: false,
@@ -552,7 +682,7 @@ export function recordPurchase(params: {
     };
   }
 
-  const state = storeRepository.getState();
+  const state = storeRepository.getState(uid);
   const txItems: TransactionItem[] = [];
   const additions: Array<{ item: InventoryItem; qty: number; unitCost: number }> = [];
 
@@ -614,8 +744,8 @@ export function recordPurchase(params: {
   };
 
   state.transactions.unshift(tx);
-  storeRepository.saveState(state);
-  notifyStateChange();
+  storeRepository.saveState(uid, state);
+  notifyStateChange(uid);
 
   return {
     ok: true,
@@ -625,14 +755,17 @@ export function recordPurchase(params: {
   };
 }
 
-export function recordCreditPayment(params: {
-  customerName: string;
-  amount: number;
-  paymentMethod: 'cash' | 'upi';
-  note?: string;
-  source?: 'voice' | 'manual';
-  language?: string;
-}): OperationResult<{ customer: CustomerCredit; transaction: Transaction }> {
+export function recordCreditPayment(
+  uid: string,
+  params: {
+    customerName: string;
+    amount: number;
+    paymentMethod: 'cash' | 'upi';
+    note?: string;
+    source?: 'voice' | 'manual';
+    language?: string;
+  },
+): OperationResult<{ customer: CustomerCredit; transaction: Transaction }> {
   const amount = Number(params.amount);
   if (!Number.isFinite(amount) || amount <= 0) {
     return {
@@ -643,7 +776,7 @@ export function recordCreditPayment(params: {
     };
   }
 
-  const state = storeRepository.getState();
+  const state = storeRepository.getState(uid);
   const customer = findCustomer(state.creditLedger, params.customerName);
   if (!customer) {
     return {
@@ -702,8 +835,8 @@ export function recordCreditPayment(params: {
   });
 
   state.transactions.unshift(tx);
-  storeRepository.saveState(state);
-  notifyStateChange();
+  storeRepository.saveState(uid, state);
+  notifyStateChange(uid);
 
   return {
     ok: true,
@@ -713,8 +846,246 @@ export function recordCreditPayment(params: {
   };
 }
 
-export function getCustomerLedger(customerName?: string): OperationResult<CustomerCredit[]> {
-  const state = storeRepository.getState();
+export function upsertCustomerCredit(
+  uid: string,
+  params: {
+    customerId?: string;
+    customerName: string;
+    phone?: string;
+    status?: 'settled' | 'due' | 'overdue';
+    totalCreditGiven: number;
+    totalPaid: number;
+    balanceDue: number;
+    lastActivityAt?: string;
+    note?: string;
+  },
+): OperationResult<CustomerCredit> {
+  const cleanName = params.customerName.trim();
+  if (!cleanName) {
+    return {
+      ok: false,
+      confirmed: false,
+      message: 'Customer name is required.',
+      error: 'CUSTOMER_NAME_REQUIRED',
+    };
+  }
+
+  const totalCreditGiven = Number(params.totalCreditGiven);
+  const totalPaid = Number(params.totalPaid);
+  const balanceDue = Number(params.balanceDue);
+
+  if (
+    !Number.isFinite(totalCreditGiven) ||
+    totalCreditGiven < 0 ||
+    !Number.isFinite(totalPaid) ||
+    totalPaid < 0 ||
+    !Number.isFinite(balanceDue) ||
+    balanceDue < 0
+  ) {
+    return {
+      ok: false,
+      confirmed: false,
+      message: 'Credit, repaid, and balance due amounts must be non-negative numbers.',
+      error: 'INVALID_AMOUNT',
+    };
+  }
+
+  const parsedActivity = params.lastActivityAt ? new Date(params.lastActivityAt) : new Date();
+  const activityIso = Number.isNaN(parsedActivity.getTime())
+    ? new Date().toISOString()
+    : parsedActivity.toISOString();
+
+  const status: CustomerCredit['status'] =
+    params.status === 'settled' || params.status === 'due' || params.status === 'overdue'
+      ? params.status
+      : balanceDue === 0
+        ? 'settled'
+        : 'due';
+
+  const cleanPhone = params.phone !== undefined ? params.phone.trim() : '';
+  const state = storeRepository.getState(uid);
+
+  if (params.customerId) {
+    const existing = state.creditLedger.find((c) => c.id === params.customerId);
+    if (!existing) {
+      return {
+        ok: false,
+        confirmed: false,
+        message: 'Customer account was not found in the credit ledger.',
+        error: 'CUSTOMER_NOT_FOUND',
+      };
+    }
+
+    const duplicate = state.creditLedger.find(
+      (c) => c.id !== existing.id && normalize(c.customerName) === normalize(cleanName),
+    );
+    if (duplicate) {
+      return {
+        ok: false,
+        confirmed: false,
+        message: `Another customer named "${duplicate.customerName}" already exists in the ledger.`,
+        error: 'DUPLICATE_CUSTOMER',
+      };
+    }
+
+    const roundedCredit = Number(totalCreditGiven.toFixed(2));
+    const roundedPaid = Number(totalPaid.toFixed(2));
+    const roundedBalance = Number(balanceDue.toFixed(2));
+
+    const creditDiff = Number((roundedCredit - existing.totalCreditGiven).toFixed(2));
+    const paidDiff = Number((roundedPaid - existing.totalPaid).toFixed(2));
+
+    existing.customerName = cleanName;
+    existing.phone = cleanPhone || undefined;
+    existing.totalCreditGiven = roundedCredit;
+    existing.totalPaid = roundedPaid;
+    existing.balanceDue = roundedBalance;
+    existing.status = status;
+    existing.lastActivityAt = activityIso;
+
+    if (paidDiff > 0) {
+      existing.entries.unshift({
+        id: `ce-${randomUUID().slice(0, 8)}`,
+        type: 'payment',
+        amount: paidDiff,
+        description: params.note?.trim() || 'Manual repayment adjustment',
+        createdAt: activityIso,
+      });
+    } else if (creditDiff > 0) {
+      existing.entries.unshift({
+        id: `ce-${randomUUID().slice(0, 8)}`,
+        type: 'debit',
+        amount: creditDiff,
+        description: params.note?.trim() || 'Manual credit adjustment',
+        createdAt: activityIso,
+      });
+    } else if (params.note?.trim() && roundedBalance > 0) {
+      existing.entries.unshift({
+        id: `ce-${randomUUID().slice(0, 8)}`,
+        type: 'debit',
+        amount: roundedBalance,
+        description: params.note.trim(),
+        createdAt: activityIso,
+      });
+    }
+
+    storeRepository.saveState(uid, state);
+    notifyStateChange(uid);
+
+    return {
+      ok: true,
+      confirmed: true,
+      message: `Updated ${existing.customerName} in the credit ledger.`,
+      data: existing,
+    };
+  }
+
+  const duplicate = findCustomer(state.creditLedger, cleanName);
+  if (duplicate && normalize(duplicate.customerName) === normalize(cleanName)) {
+    return {
+      ok: false,
+      confirmed: false,
+      message: `Customer "${duplicate.customerName}" already exists in the credit ledger.`,
+      error: 'DUPLICATE_CUSTOMER',
+    };
+  }
+
+  const roundedCredit = Number(totalCreditGiven.toFixed(2));
+  const roundedPaid = Number(totalPaid.toFixed(2));
+  const roundedBalance = Number(balanceDue.toFixed(2));
+  const entries: CustomerCredit['entries'] = [];
+
+  if (roundedCredit > 0) {
+    entries.push({
+      id: `ce-${randomUUID().slice(0, 8)}`,
+      type: 'debit',
+      amount: roundedCredit,
+      description: params.note?.trim() || 'Manual khata credit entry',
+      createdAt: activityIso,
+    });
+  } else if (roundedBalance > 0) {
+    entries.push({
+      id: `ce-${randomUUID().slice(0, 8)}`,
+      type: 'debit',
+      amount: roundedBalance,
+      description: params.note?.trim() || 'Opening balance due',
+      createdAt: activityIso,
+    });
+  }
+
+  if (roundedPaid > 0) {
+    entries.unshift({
+      id: `ce-${randomUUID().slice(0, 8)}`,
+      type: 'payment',
+      amount: roundedPaid,
+      description: 'Manual repayment recorded',
+      createdAt: activityIso,
+    });
+  }
+
+  const newCustomer: CustomerCredit = {
+    id: `cust-${randomUUID().slice(0, 8)}`,
+    customerName: cleanName,
+    phone: cleanPhone || undefined,
+    totalCreditGiven: roundedCredit,
+    totalPaid: roundedPaid,
+    balanceDue: roundedBalance,
+    lastActivityAt: activityIso,
+    status,
+    entries,
+  };
+
+  state.creditLedger.unshift(newCustomer);
+  storeRepository.saveState(uid, state);
+  notifyStateChange(uid);
+
+  return {
+    ok: true,
+    confirmed: true,
+    message: `Added ${newCustomer.customerName} to the credit ledger.`,
+    data: newCustomer,
+  };
+}
+
+export function deleteCustomerCredit(
+  uid: string,
+  customerId: string,
+): OperationResult<{ deletedId: string }> {
+  const cleanId = customerId.trim();
+  if (!cleanId) {
+    return {
+      ok: false,
+      confirmed: false,
+      message: 'Customer ID is required.',
+      error: 'INVALID_ID',
+    };
+  }
+
+  const state = storeRepository.getState(uid);
+  const index = state.creditLedger.findIndex((c) => c.id === cleanId);
+  if (index === -1) {
+    return {
+      ok: false,
+      confirmed: false,
+      message: 'Customer was not found in the credit ledger.',
+      error: 'CUSTOMER_NOT_FOUND',
+    };
+  }
+
+  const [removed] = state.creditLedger.splice(index, 1);
+  storeRepository.saveState(uid, state);
+  notifyStateChange(uid);
+
+  return {
+    ok: true,
+    confirmed: true,
+    message: `Deleted ${removed.customerName} from the credit ledger.`,
+    data: { deletedId: cleanId },
+  };
+}
+
+export function getCustomerLedger(uid: string, customerName?: string): OperationResult<CustomerCredit[]> {
+  const state = storeRepository.getState(uid);
   if (customerName && customerName.trim()) {
     const matched = findCustomer(state.creditLedger, customerName);
     if (!matched) {
@@ -743,8 +1114,8 @@ export function getCustomerLedger(customerName?: string): OperationResult<Custom
   };
 }
 
-export function getDailyReportData(date?: string): OperationResult<DailySalesReport> {
-  const state = storeRepository.getState();
+export function getDailyReportData(uid: string, date?: string): OperationResult<DailySalesReport> {
+  const state = storeRepository.getState(uid);
   const report = buildDailyReport(state, date);
   return {
     ok: true,
@@ -754,8 +1125,8 @@ export function getDailyReportData(date?: string): OperationResult<DailySalesRep
   };
 }
 
-export function getLowStockNotifications(): OperationResult<InventoryItem[]> {
-  const state = storeRepository.getState();
+export function getLowStockNotifications(uid: string): OperationResult<InventoryItem[]> {
+  const state = storeRepository.getState(uid);
   const lowStock = state.inventory.filter((item) => item.quantity <= item.minStockLevel);
   return {
     ok: true,
@@ -768,8 +1139,8 @@ export function getLowStockNotifications(): OperationResult<InventoryItem[]> {
   };
 }
 
-export function getRecentTransactions(limit = 10, type?: string): OperationResult<Transaction[]> {
-  const state = storeRepository.getState();
+export function getRecentTransactions(uid: string, limit = 10, type?: string): OperationResult<Transaction[]> {
+  const state = storeRepository.getState(uid);
   let txs = [...state.transactions].sort(
     (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
   );
@@ -785,9 +1156,9 @@ export function getRecentTransactions(limit = 10, type?: string): OperationResul
   };
 }
 
-export function resetDemoDataset(): DashboardSnapshot {
-  storeRepository.resetDemoState();
-  const snapshot = getDashboardSnapshot();
-  notifyStateChange();
+export function resetDemoDataset(uid: string): DashboardSnapshot {
+  storeRepository.resetDemoState(uid);
+  const snapshot = getDashboardSnapshot(uid);
+  notifyStateChange(uid);
   return snapshot;
 }

@@ -45,13 +45,13 @@ export function AnalyticsChart({ data }: AnalyticsChartProps) {
   const activePoint = hoveredIdx !== null ? points[hoveredIdx] : points[points.length - 1];
 
   return (
-    <div className="rounded-xl border border-white/[0.08] bg-[#0B1224] p-5">
+    <div className="rounded-xl border border-[#E4DDD0] bg-white p-5">
       <div className="flex flex-wrap items-center justify-between gap-4 mb-4">
         <div>
-          <h3 className="text-base font-semibold text-slate-100">
+          <h3 className="text-base font-semibold text-[#241D1A]">
             7-Day Revenue vs. Restock Purchases
           </h3>
-          <p className="mt-0.5 text-xs text-slate-400">
+          <p className="mt-0.5 text-xs text-[#665B52]">
             Daily sales revenue, wholesale stock purchases, and estimated margin
           </p>
         </div>
@@ -59,14 +59,14 @@ export function AnalyticsChart({ data }: AnalyticsChartProps) {
         {activePoint && (
           <div className="flex items-center gap-4 text-xs">
             <div>
-              <span className="text-slate-400">{activePoint.label} Revenue: </span>
-              <span className="font-mono font-semibold text-sky-300 tabular-nums">
+              <span className="text-[#665B52]">{activePoint.label} Revenue: </span>
+              <span className="font-mono font-semibold text-[#2D4A3E] tabular-nums">
                 {formatINR(activePoint.revenue)}
               </span>
             </div>
             <div>
-              <span className="text-slate-400">Purchases: </span>
-              <span className="font-mono font-semibold text-slate-200 tabular-nums">
+              <span className="text-[#665B52]">Purchases: </span>
+              <span className="font-mono font-semibold text-[#D96B43] tabular-nums">
                 {formatINR(activePoint.purchases)}
               </span>
             </div>
@@ -83,8 +83,8 @@ export function AnalyticsChart({ data }: AnalyticsChartProps) {
         >
           <defs>
             <linearGradient id="revAreaGrad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#3B82F6" stopOpacity="0.32" />
-              <stop offset="100%" stopColor="#3B82F6" stopOpacity="0.01" />
+              <stop offset="0%" stopColor="#2D4A3E" stopOpacity="0.18" />
+              <stop offset="100%" stopColor="#2D4A3E" stopOpacity="0.01" />
             </linearGradient>
           </defs>
 
@@ -99,14 +99,14 @@ export function AnalyticsChart({ data }: AnalyticsChartProps) {
                   y1={y}
                   x2={width - padRight}
                   y2={y}
-                  stroke="rgba(255,255,255,0.06)"
+                  stroke="rgba(168, 156, 138, 0.30)"
                   strokeDasharray="3 3"
                 />
                 <text
                   x={padLeft - 8}
                   y={y + 4}
                   textAnchor="end"
-                  className="fill-slate-500 text-[10px] font-mono"
+                  className="fill-[#665B52] text-[10px] font-mono"
                 >
                   ₹{labelVal >= 1000 ? `${(labelVal / 1000).toFixed(0)}k` : labelVal}
                 </text>
@@ -123,7 +123,7 @@ export function AnalyticsChart({ data }: AnalyticsChartProps) {
               width={20}
               height={Math.max(0, p.purH)}
               rx={3}
-              fill="rgba(148, 163, 184, 0.22)"
+              fill="rgba(217, 107, 67, 0.35)"
             />
           ))}
 
@@ -133,7 +133,7 @@ export function AnalyticsChart({ data }: AnalyticsChartProps) {
             <path
               d={linePath}
               fill="none"
-              stroke="#38BDF8"
+              stroke="#2D4A3E"
               strokeWidth={2.5}
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -163,7 +163,7 @@ export function AnalyticsChart({ data }: AnalyticsChartProps) {
                     y1={padTop}
                     x2={p.x}
                     y2={padTop + plotH}
-                    stroke="rgba(56, 189, 248, 0.35)"
+                    stroke="rgba(45, 74, 62, 0.35)"
                     strokeWidth={1}
                   />
                 )}
@@ -171,8 +171,8 @@ export function AnalyticsChart({ data }: AnalyticsChartProps) {
                   cx={p.x}
                   cy={p.revY}
                   r={isHovered ? 5.5 : 3.5}
-                  fill={isHovered ? '#7DD3FC' : '#38BDF8'}
-                  stroke="#0B1224"
+                  fill={isHovered ? '#D96B43' : '#2D4A3E'}
+                  stroke="#FFFFFF"
                   strokeWidth={2}
                 />
                 <text
@@ -180,7 +180,7 @@ export function AnalyticsChart({ data }: AnalyticsChartProps) {
                   y={height - 10}
                   textAnchor="middle"
                   className={`text-[11px] ${
-                    isHovered ? 'fill-slate-100 font-semibold' : 'fill-slate-400'
+                    isHovered ? 'fill-[#241D1A] font-semibold' : 'fill-[#665B52]'
                   }`}
                 >
                   {p.label}
@@ -191,13 +191,13 @@ export function AnalyticsChart({ data }: AnalyticsChartProps) {
         </svg>
       </div>
 
-      <div className="mt-2 flex items-center gap-5 text-xs text-slate-400">
+      <div className="mt-2 flex items-center gap-5 text-xs text-[#665B52]">
         <div className="flex items-center gap-2">
-          <span className="inline-block h-2.5 w-2.5 rounded-sm bg-sky-400" />
+          <span className="inline-block h-2.5 w-2.5 rounded-sm bg-[#2D4A3E]" />
           <span>Sales Revenue</span>
         </div>
         <div className="flex items-center gap-2">
-          <span className="inline-block h-2.5 w-2.5 rounded-sm bg-slate-400/40" />
+          <span className="inline-block h-2.5 w-2.5 rounded-sm bg-[#D96B43]/55" />
           <span>Wholesale Purchases</span>
         </div>
       </div>
