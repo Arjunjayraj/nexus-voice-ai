@@ -204,14 +204,18 @@ export function LiveTranscript({
                     : 'bg-[#FAF8F5] text-[#241D1A] border border-[#E4DDD0]'
               }`}
             >
-              <p className="whitespace-pre-wrap">{entry.text}</p>
+              {entry.text && <p className="whitespace-pre-wrap">{entry.text}</p>}
 
               {/* Verified backend tool execution blocks */}
               {entry.toolEvents && entry.toolEvents.length > 0 && (
-                <div className="mt-3 space-y-2 border-t border-[#E4DDD0] pt-2.5">
-                  {entry.toolEvents.map((ev) => (
+                <div
+                  className={`space-y-2 ${
+                    entry.text ? 'mt-3 border-t border-[#E4DDD0] pt-2.5' : ''
+                  }`}
+                >
+                  {entry.toolEvents.map((ev, idx) => (
                     <div
-                      key={ev.id}
+                      key={`${entry.id}-${ev.id}-${idx}`}
                       className={`flex items-start gap-2 rounded-lg px-3 py-2 text-xs ${
                         ev.confirmed
                           ? 'bg-[#EDF3F0] text-[#241D1A] border border-[#C5D5CD]'

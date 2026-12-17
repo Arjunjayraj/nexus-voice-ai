@@ -8,6 +8,7 @@ coverage/
 .env
 .env.*
 !.env.example
+firebase-applet-config.json
 
 # Server runtime data & local databases
 data/

@@ -10,13 +10,19 @@ interface FirebaseAppletConfig {
 }
 
 function loadProjectId(): string {
+  const envProjectId = process.env.FIREBASE_PROJECT_ID?.trim() || process.env.VITE_FIREBASE_PROJECT_ID?.trim();
   const configPath = path.resolve(process.cwd(), 'firebase-applet-config.json');
-  const raw = fs.readFileSync(configPath, 'utf-8');
-  const parsed = JSON.parse(raw) as FirebaseAppletConfig;
-  if (!parsed.projectId) {
-    throw new Error('Missing projectId in firebase-applet-config.json');
+  if (fs.existsSync(configPath)) {
+    const raw = fs.readFileSync(configPath, 'utf-8');
+    const parsed = JSON.parse(raw) as FirebaseAppletConfig;
+    if (parsed.projectId) {
+      return parsed.projectId;
+    }
   }
-  return parsed.projectId;
+  if (envProjectId) {
+    return envProjectId;
+  }
+  throw new Error('Missing Firebase projectId in firebase-applet-config.json or FIREBASE_PROJECT_ID');
 }
 
 const projectId = loadProjectId();

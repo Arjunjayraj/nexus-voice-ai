@@ -92,8 +92,14 @@ export function useLiveVoice({
   const nextStartTimeRef = useRef<number>(0);
   const isMutedRef = useRef<boolean>(false);
   const statusRef = useRef<VoiceStatus>('idle');
-  const pendingToolsRef = useRef<ToolExecutionEvent[]>([]);
+  const activePartialTurnRef = useRef<{ role: 'user' | 'assistant'; text: string } | null>(null);
+  const msgSeqRef = useRef<number>(0);
   const onSnapshotUpdateRef = useRef(onSnapshotUpdate);
+
+  const nextEntryId = useCallback((prefix: string) => {
+    msgSeqRef.current += 1;
+    return `${prefix}-${Date.now()}-${msgSeqRef.current}`;
+  }, []);
 
   useEffect(() => {
     onSnapshotUpdateRef.current = onSnapshotUpdate;
@@ -120,56 +126,61 @@ export function useLiveVoice({
     nextStartTimeRef.current = 0;
   }, []);
 
-  const appendTranscriptChunk = useCallback((role: 'user' | 'assistant', chunk: string) => {
-    if (!chunk) return;
-    setTranscript((prev) => {
-      const last = prev[prev.length - 1];
-      let nextText = chunk;
-      if (last && last.role === role && last.isPartial) {
-        nextText = last.text + chunk;
-        setLiveCaption({ role, text: nextText });
-        const updated = [...prev];
-        updated[updated.length - 1] = {
-          ...last,
-          text: nextText,
-          timestamp: new Date().toISOString(),
-        };
-        return updated;
-      }
-      setLiveCaption({ role, text: nextText });
-      return [
-        ...prev,
-        {
-          id: `${role}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-          role,
-          text: nextText,
-          timestamp: new Date().toISOString(),
-          isPartial: true,
-        },
-      ];
-    });
-  }, []);
+  const appendTranscriptChunk = useCallback(
+    (role: 'user' | 'assistant', chunk: string) => {
+      if (!chunk) return;
+      const nextCaptionText =
+        activePartialTurnRef.current?.role === role
+          ? activePartialTurnRef.current.text + chunk
+          : chunk;
+      activePartialTurnRef.current = { role, text: nextCaptionText };
+      setLiveCaption({ role, text: nextCaptionText });
 
-  const finalizePartialTurns = useCallback((attachTools = false) => {
-    setTranscript((prev) => {
-      const next = prev.map((entry) =>
-        entry.isPartial ? { ...entry, isPartial: false } : entry,
-      );
-      if (attachTools && pendingToolsRef.current.length > 0) {
-        const toolsToAttach = [...pendingToolsRef.current];
-        pendingToolsRef.current = [];
-        for (let i = next.length - 1; i >= 0; i--) {
-          if (next[i].role === 'assistant') {
-            next[i] = {
-              ...next[i],
-              toolEvents: [...(next[i].toolEvents ?? []), ...toolsToAttach],
-            };
-            break;
-          }
+      const newId = nextEntryId(role);
+      const nowIso = new Date().toISOString();
+
+      setTranscript((prev) => {
+        const last = prev[prev.length - 1];
+        if (last && last.role === role && last.isPartial) {
+          const updated = [...prev];
+          updated[updated.length - 1] = {
+            ...last,
+            text: last.text + chunk,
+            timestamp: nowIso,
+          };
+          return updated;
         }
-      }
-      return next;
-    });
+        return [
+          ...prev,
+          {
+            id: newId,
+            role,
+            text: chunk,
+            timestamp: nowIso,
+            isPartial: true,
+          },
+        ];
+      });
+    },
+    [nextEntryId],
+  );
+
+  const finalizePartialTurns = useCallback(() => {
+    activePartialTurnRef.current = null;
+    setTranscript((prev) =>
+      prev.map((entry) => {
+        if (!entry.isPartial) return entry;
+        const fallbackText =
+          !entry.text.trim() && entry.toolEvents && entry.toolEvents.length > 0
+            ? entry.toolEvents.map((t) => t.summary).join(' · ')
+            : entry.text;
+        return {
+          ...entry,
+          text: fallbackText,
+          isPartial: false,
+        };
+      }),
+    );
   }, []);
 
   const cleanupResources = useCallback(
@@ -221,7 +232,7 @@ export function useLiveVoice({
         wsRef.current = null;
       }
 
-      finalizePartialTurns(true);
+      finalizePartialTurns();
     },
     [finalizePartialTurns, stopOutputPlayback],
   );
@@ -240,7 +251,7 @@ export function useLiveVoice({
     if (statusRef.current !== 'speaking') return;
     stopOutputPlayback();
     playVoiceChime(outputCtxRef.current, 'interrupt');
-    finalizePartialTurns(true);
+    finalizePartialTurns();
     updateStatus('listening');
   }, [finalizePartialTurns, stopOutputPlayback, updateStatus]);
 
@@ -256,6 +267,7 @@ export function useLiveVoice({
 
     setErrorMessage(null);
     setLiveCaption(null);
+    activePartialTurnRef.current = null;
     updateStatus('connecting');
 
     try {
@@ -371,42 +383,48 @@ export function useLiveVoice({
           };
         } else if (msg.type === 'interrupted') {
           stopOutputPlayback();
-          finalizePartialTurns(true);
+          finalizePartialTurns();
           updateStatus('listening');
         } else if (msg.type === 'tool_pending') {
           updateStatus('thinking');
         } else if (msg.type === 'tool_event' && msg.event) {
           const ev = msg.event;
-          setToolEvents((prev) => [ev, ...prev].slice(0, 30));
-          pendingToolsRef.current.push(ev);
+          setToolEvents((prev) => [ev, ...prev.filter((t) => t.id !== ev.id)].slice(0, 30));
+
+          const fallbackId = nextEntryId('assistant-tool');
           setTranscript((prev) => {
-            const idx = [...prev].reverse().findIndex((item) => item.role === 'assistant');
-            if (idx === -1) {
-              return [
-                ...prev,
-                {
-                  id: `sys-${ev.id}`,
-                  role: 'assistant',
-                  text: ev.summary,
-                  timestamp: ev.timestamp,
-                  isPartial: false,
-                  toolEvents: [ev],
-                },
-              ];
+            const finalizedUsers = prev.map((e) =>
+              e.role === 'user' && e.isPartial ? { ...e, isPartial: false } : e,
+            );
+            const last = finalizedUsers[finalizedUsers.length - 1];
+            if (last && last.role === 'assistant') {
+              const existingTools = last.toolEvents ?? [];
+              if (existingTools.some((t) => t.id === ev.id)) {
+                return finalizedUsers;
+              }
+              const copy = [...finalizedUsers];
+              copy[copy.length - 1] = {
+                ...last,
+                toolEvents: [...existingTools, ev],
+              };
+              return copy;
             }
-            const targetIdx = prev.length - 1 - idx;
-            const copy = [...prev];
-            copy[targetIdx] = {
-              ...copy[targetIdx],
-              toolEvents: [...(copy[targetIdx].toolEvents ?? []), ev],
-            };
-            pendingToolsRef.current = [];
-            return copy;
+            return [
+              ...finalizedUsers,
+              {
+                id: fallbackId,
+                role: 'assistant',
+                text: '',
+                timestamp: ev.timestamp,
+                isPartial: true,
+                toolEvents: [ev],
+              },
+            ];
           });
         } else if (msg.type === 'state_snapshot' && msg.snapshot) {
           onSnapshotUpdateRef.current(msg.snapshot);
         } else if (msg.type === 'turn_complete') {
-          finalizePartialTurns(true);
+          finalizePartialTurns();
           if (activeSourcesRef.current.size === 0) {
             updateStatus('listening');
           }
@@ -438,17 +456,28 @@ export function useLiveVoice({
       cleanupResources(false);
       updateStatus('error');
     }
-  }, [appendTranscriptChunk, authToken, cleanupResources, finalizePartialTurns, languageMode, stopOutputPlayback, updateStatus]);
+  }, [
+    appendTranscriptChunk,
+    authToken,
+    cleanupResources,
+    finalizePartialTurns,
+    languageMode,
+    nextEntryId,
+    stopOutputPlayback,
+    updateStatus,
+  ]);
 
   const sendLiveText = useCallback(
     async (text: string) => {
       const clean = text.trim();
       if (!clean) return;
 
+      activePartialTurnRef.current = null;
+      const userMsgId = nextEntryId('user');
       setTranscript((prev) => [
-        ...prev.map((e) => ({ ...e, isPartial: false })),
+        ...prev.map((e) => (e.isPartial ? { ...e, isPartial: false } : e)),
         {
-          id: `user-${Date.now()}`,
+          id: userMsgId,
           role: 'user',
           text: clean,
           timestamp: new Date().toISOString(),
@@ -489,8 +518,16 @@ export function useLiveVoice({
           throw new Error(data.error || 'Failed to execute command.');
         }
 
-        if (data.toolEvents && data.toolEvents.length > 0) {
-          setToolEvents((prev) => [...data.toolEvents!, ...prev].slice(0, 30));
+        const uniqueTools = (data.toolEvents ?? []).filter(
+          (ev, idx, arr) => arr.findIndex((t) => t.id === ev.id) === idx,
+        );
+
+        if (uniqueTools.length > 0) {
+          const incomingIds = new Set(uniqueTools.map((t) => t.id));
+          setToolEvents((prev) => [
+            ...uniqueTools,
+            ...prev.filter((t) => !incomingIds.has(t.id)),
+          ].slice(0, 30));
         }
 
         if (data.snapshot) {
@@ -498,25 +535,27 @@ export function useLiveVoice({
         }
 
         const replyText = data.reply || 'Done.';
+        const assistantMsgId = nextEntryId('assistant');
         setLiveCaption({ role: 'assistant', text: replyText });
         setTranscript((prev) => [
           ...prev,
           {
-            id: `assistant-${Date.now()}`,
+            id: assistantMsgId,
             role: 'assistant',
             text: replyText,
             timestamp: new Date().toISOString(),
-            toolEvents: data.toolEvents,
+            toolEvents: uniqueTools.length > 0 ? uniqueTools : undefined,
           },
         ]);
         updateStatus('idle');
       } catch (err) {
         const msg = err instanceof Error ? err.message : 'Unable to reach assistant.';
+        const sysMsgId = nextEntryId('sys');
         setErrorMessage(msg);
         setTranscript((prev) => [
           ...prev,
           {
-            id: `sys-${Date.now()}`,
+            id: sysMsgId,
             role: 'system',
             text: msg,
             timestamp: new Date().toISOString(),
@@ -525,7 +564,7 @@ export function useLiveVoice({
         updateStatus('idle');
       }
     },
-    [authToken, languageMode, onUnauthorized, updateStatus],
+    [authToken, languageMode, nextEntryId, onUnauthorized, updateStatus],
   );
 
   const toggleMute = useCallback(() => {
