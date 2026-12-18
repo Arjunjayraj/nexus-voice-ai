@@ -156,7 +156,7 @@ export function InventoryView({ inventory, onUpdateInventory }: InventoryViewPro
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search by product, SKU, Kannada, or Hindi alias..."
+            placeholder="Search by product, SKU, or Indian language alias..."
             className="min-h-[40px] w-full rounded-lg border border-[#D5CBB9] bg-[#FAF8F5] pl-9 pr-3 text-sm text-[#241D1A] placeholder:text-[#8E8276] focus:border-[#2D4A3E] focus:bg-white focus:outline-none"
           />
         </div>

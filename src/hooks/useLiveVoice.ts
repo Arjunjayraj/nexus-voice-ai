@@ -75,7 +75,7 @@ export function useLiveVoice({
     {
       id: 'welcome-1',
       role: 'assistant',
-      text: 'Namaskara! Tap the orb and speak naturally in Kannada, Hindi, Hinglish, or English to manage inventory, record sales, update khata credit, or check daily reports.',
+      text: 'Namaskara! Tap the orb and speak naturally in Hindi, Kannada, Tamil, Telugu, Malayalam, Marathi, Gujarati, Bengali, Punjabi, Odia, Hinglish, or English to manage inventory, record sales, update khata credit, or check daily reports.',
       timestamp: new Date().toISOString(),
     },
   ]);

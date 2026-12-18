@@ -2,7 +2,20 @@ export type PaymentMethod = 'cash' | 'upi' | 'credit';
 
 export type TransactionType = 'sale' | 'purchase' | 'credit_payment' | 'stock_adjustment';
 
-export type LanguageMode = 'auto' | 'kn' | 'hi' | 'hinglish';
+export type LanguageMode =
+  | 'auto'
+  | 'kn'
+  | 'hi'
+  | 'hinglish'
+  | 'ta'
+  | 'te'
+  | 'ml'
+  | 'mr'
+  | 'gu'
+  | 'bn'
+  | 'pa'
+  | 'or'
+  | 'en-in';
 
 export type BusinessType =
   | 'Hotel & Restaurant'

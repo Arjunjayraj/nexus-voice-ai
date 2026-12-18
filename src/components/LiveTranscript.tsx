@@ -55,6 +55,118 @@ const HOTEL_SAMPLE_PROMPTS: Record<LanguageMode, Array<{ label: string; command:
       command: 'अब्दुल रहमान के खाते में 1000 रुपये कैश जमा करो',
     },
   ],
+  ta: [
+    {
+      label: 'மசாலா தோசை பில்',
+      command: 'ரமேஷ் சர்மாவுக்கு 2 பிளேட் மசாலா தோசை கடன் கணக்கில் சேர்க்கவும்',
+    },
+    {
+      label: 'இன்றைய விற்பனை',
+      command: 'இன்றைய மொத்த விற்பனை மற்றும் குறைந்த ஸ்டாக் விவரம் சொல்லுங்கள்',
+    },
+    {
+      label: 'காபி பவுடர் ஸ்டாக்',
+      command: 'கூர்க் காபி பவுடர் 10 பாக்கெட் ஸ்டாக் சேர்க்கவும்',
+    },
+  ],
+  te: [
+    {
+      label: 'మసాలా దోస బిల్',
+      command: 'రమేష్ శర్మకు 2 ప్లేట్ల మసాలా దోస అప్పు ఖాతాలో వేయండి',
+    },
+    {
+      label: 'ఈరోజు అమ్మకాలు',
+      command: 'ఈరోజు మొత్తం అమ్మకాలు మరియు తక్కువ స్టాక్ వివరాలు చెప్పండి',
+    },
+    {
+      label: 'ఖాతా చెల్లింపు',
+      command: 'కవిత గౌడ్ ఖాతాలో 500 రూపాయలు యూపీఐ ద్వారా జమ చేయండి',
+    },
+  ],
+  ml: [
+    {
+      label: 'മസാല ദോശ ബിൽ',
+      command: 'രമേശ് ശർമ്മയ്ക്ക് 2 പ്ലേറ്റ് മസാല ദോശ കടം കണക്കിൽ ചേർക്കുക',
+    },
+    {
+      label: 'ഇന്നത്തെ വിൽപ്പന',
+      command: 'ഇന്നത്തെ ആകെ വിൽപ്പനയും കുറഞ്ഞ സ്റ്റോക്കുള്ള സാധനങ്ങളും പറയൂ',
+    },
+    {
+      label: 'കാപ്പിപ്പൊടി സ്റ്റോക്ക്',
+      command: 'ഫിൽട്ടർ കാപ്പിപ്പൊടി 10 പായ്ക്കറ്റ് സ്റ്റോക്കിലേക്ക് ചേർക്കുക',
+    },
+  ],
+  mr: [
+    {
+      label: 'मसाला डोसा बिल',
+      command: 'रमेश शर्मा यांच्या खात्यावर 2 प्लेट मसाला डोसा उधार नोंदवा',
+    },
+    {
+      label: 'आजचा अहवाल',
+      command: 'आजची एकूण विक्री, नफा आणि कमी स्टॉक असलेले सामान सांगा',
+    },
+    {
+      label: 'उधारी जमा',
+      command: 'कविता गौडा यांच्या खात्यात 500 रुपये यूपीआय जमा करा',
+    },
+  ],
+  gu: [
+    {
+      label: 'મસાલા ઢોસા બિલ',
+      command: 'રમેશ શર્માના ખાતામાં 2 પ્લેટ મસાલા ઢોસા ઉધાર લખો',
+    },
+    {
+      label: 'આજનો હિસાબ',
+      command: 'આજનું કુલ વેચાણ અને ઓછા સ્ટોક વાળી વસ્તુઓ બતાવો',
+    },
+    {
+      label: 'ઉધાર જમા',
+      command: 'કવિતા ગૌડાના ખાતામાં 500 રૂપિયા યુપીઆઈ જમા કરો',
+    },
+  ],
+  bn: [
+    {
+      label: 'মশলা ধোসা বিল',
+      command: 'রমেশ শর্মার খাতায় 2 প্লেট মশলা ধোসা বাকি হিসেবে লিখুন',
+    },
+    {
+      label: 'আজকের বিক্রি',
+      command: 'আজকের মোট বিক্রি, লাভ এবং কম স্টক থাকা জিনিসগুলো বলো',
+    },
+    {
+      label: 'বাকি টাকা জমা',
+      command: 'কবিতা গৌড়ার খাতায় 500 টাকা ইউপিআই পেমেন্ট জমা করো',
+    },
+  ],
+  pa: [
+    {
+      label: 'ਮਸਾਲਾ ਡੋਸਾ ਬਿੱਲ',
+      command: 'ਰਮੇਸ਼ ਸ਼ਰਮਾ ਦੇ ਖਾਤੇ ਵਿੱਚ 2 ਪਲੇਟ ਮਸਾਲਾ ਡੋਸਾ ਉਧਾਰ ਪਾਓ',
+    },
+    {
+      label: 'ਅੱਜ ਦੀ ਰਿਪੋਰਟ',
+      command: 'ਅੱਜ ਦੀ ਕੁੱਲ ਵਿਕਰੀ ਅਤੇ ਘੱਟ ਸਟਾਕ ਵਾਲਾ ਸਮਾਨ ਦੱਸੋ',
+    },
+    {
+      label: 'ਉਧਾਰ ਜਮ੍ਹਾ',
+      command: 'ਕਵਿਤਾ ਗੌੜਾ ਦੇ ਖਾਤੇ ਵਿੱਚ 500 ਰੁਪਏ ਯੂਪੀਆਈ ਜਮ੍ਹਾ ਕਰੋ',
+    },
+  ],
+  or: [
+    {
+      label: 'ମସାଲା ଦୋସା ବିଲ୍',
+      command: 'ରମେଶ ଶର୍ମାଙ୍କ ଖାତାରେ 2 ପ୍ଲେଟ୍ ମସାଲା ଦୋସା ବାକି ଲେଖନ୍ତୁ',
+    },
+    {
+      label: 'ଆଜିର ବିକ୍ରି',
+      command: 'ଆଜିର ମୋଟ ବିକ୍ରି ଏବଂ କମ୍ ଷ୍ଟକ୍ ଥିବା ଜିନିଷ କୁହନ୍ତୁ',
+    },
+    {
+      label: 'ବାକି ଜମା',
+      command: 'କବିତା ଗୌଡ଼ାଙ୍କ ଖାତାରେ 500 ଟଙ୍କା ୟୁପିଆଇ ଜମା କରନ୍ତୁ',
+    },
+  ],
   hinglish: [
     {
       label: 'Restock Fortune Oil',
@@ -67,6 +179,20 @@ const HOTEL_SAMPLE_PROMPTS: Record<LanguageMode, Array<{ label: string; command:
     {
       label: 'Check Low Stock',
       command: 'Kitchen mein kaunse items low stock hain?',
+    },
+  ],
+  'en-in': [
+    {
+      label: 'Masala Dosa Credit',
+      command: 'Record 2 plates Masala Dosa on credit for Ramesh Sharma',
+    },
+    {
+      label: 'Daily Sales Summary',
+      command: 'Give me today’s total sales, profit, and low stock items',
+    },
+    {
+      label: 'UPI Khata Payment',
+      command: 'Record ₹500 UPI credit payment from Kavita Gowda',
     },
   ],
 };
@@ -114,6 +240,118 @@ const KIRANA_SAMPLE_PROMPTS: Record<LanguageMode, Array<{ label: string; command
       command: 'अब्दुल रहमान के खाते में 1000 रुपये कैश जमा करो',
     },
   ],
+  ta: [
+    {
+      label: 'துவரம் பருப்பு கடன்',
+      command: 'ரமேஷ் சர்மாவுக்கு 2 கிலோ துவரம் பருப்பு கடன் கணக்கில் சேர்க்கவும்',
+    },
+    {
+      label: 'குறைந்த ஸ்டாக்',
+      command: 'கடையில் எந்தப் பொருட்கள் ஸ்டாக் குறைவாக உள்ளன?',
+    },
+    {
+      label: 'கடன் வசூல்',
+      command: 'கவிதா கவுடா கணக்கில் 500 ரூபாய் யூபிஐ வரவு வைக்கவும்',
+    },
+  ],
+  te: [
+    {
+      label: 'కందిపప్పు అప్పు',
+      command: 'రమేష్ శర్మకు 2 కేజీల కందిపప్పు అప్పు ఖాతాలో రాయండి',
+    },
+    {
+      label: 'తక్కువ స్టాక్ చెక్',
+      command: 'షాపులో ఏ సరుకులు తక్కువ స్టాక్‌లో ఉన్నాయో చెప్పండి',
+    },
+    {
+      label: 'ఖాతా చెల్లింపు',
+      command: 'కవిత గౌడ్ ఖాతాలో 500 రూపాయలు యూపీఐ ద్వారా జమ చేయండి',
+    },
+  ],
+  ml: [
+    {
+      label: 'പരിപ്പ് കടം വിൽപ്പന',
+      command: 'രമേശ് ശർമ്മയ്ക്ക് 2 കിലോ തുവരപ്പരിപ്പ് കടം കണക്കിൽ ചേർക്കുക',
+    },
+    {
+      label: 'കുറഞ്ഞ സ്റ്റോക്ക്',
+      command: 'കടയിൽ ഏതൊക്കെ സാധനങ്ങളാണ് സ്റ്റോക്ക് കുറവുള്ളത്?',
+    },
+    {
+      label: 'കടം തിരിച്ചടവ്',
+      command: 'കവിത ഗൗഡയുടെ അക്കൗണ്ടിൽ 500 രൂപ യുപിഐ വഴി വരവ് വയ്ക്കുക',
+    },
+  ],
+  mr: [
+    {
+      label: 'तूर डाळ उधार',
+      command: 'रमेश शर्मा यांच्या खात्यावर 2 किलो तूर डाळ उधार नोंदवा',
+    },
+    {
+      label: 'कमी स्टॉक तपासा',
+      command: 'दुकानात कोणते सामान कमी स्टॉकमध्ये आहे ते सांगा',
+    },
+    {
+      label: 'उधारी जमा',
+      command: 'कविता गौडा यांच्या खात्यात 500 रुपये यूपीआय जमा करा',
+    },
+  ],
+  gu: [
+    {
+      label: 'તુવેર દાળ ઉધાર',
+      command: 'રમેશ શર્માના ખાતામાં 2 કિલો તુવેર દાળ ઉધાર લખો',
+    },
+    {
+      label: 'ઓછો સ્ટોક ચેક',
+      command: 'દુકાનમાં કઈ વસ્તુઓનો સ્ટોક ઓછો છે તે જણાવો',
+    },
+    {
+      label: 'ઉધાર જમા',
+      command: 'કવિતા ગૌડાના ખાતામાં 500 રૂપિયા યુપીઆઈ જમા કરો',
+    },
+  ],
+  bn: [
+    {
+      label: 'তুর ডাল বাকি',
+      command: 'রমেশ শর্মার খাতায় 2 কেজি তুর ডাল বাকি হিসেবে লিখুন',
+    },
+    {
+      label: 'কম স্টক চেক',
+      command: 'দোকানে কোন কোন জিনিসের স্টক কম আছে বলো',
+    },
+    {
+      label: 'বাকি টাকা জমা',
+      command: 'কবিতা গৌড়ার খাতায় 500 টাকা ইউপিআই পেমেন্ট জমা করো',
+    },
+  ],
+  pa: [
+    {
+      label: 'ਤੂਰ ਦਾਲ ਉਧਾਰ',
+      command: 'ਰਮੇਸ਼ ਸ਼ਰਮਾ ਦੇ ਖਾਤੇ ਵਿੱਚ 2 ਕਿਲੋ ਤੂਰ ਦਾਲ ਉਧਾਰ ਪਾਓ',
+    },
+    {
+      label: 'ਘੱਟ ਸਟਾਕ ਚੈੱਕ',
+      command: 'ਦੁਕਾਨ ਵਿੱਚ ਕਿਹੜਾ ਸਮਾਨ ਘੱਟ ਸਟਾਕ ਵਿੱਚ ਹੈ ਦੱਸੋ',
+    },
+    {
+      label: 'ਉਧਾਰ ਜਮ੍ਹਾ',
+      command: 'ਕਵਿਤਾ ਗੌੜਾ ਦੇ ਖਾਤੇ ਵਿੱਚ 500 ਰੁਪਏ ਯੂਪੀਆਈ ਜਮ੍ਹਾ ਕਰੋ',
+    },
+  ],
+  or: [
+    {
+      label: 'ହରଡ଼ ଡାଲି ବାକି',
+      command: 'ରମେଶ ଶର୍ମାଙ୍କ ଖାତାରେ 2 କେଜି ହରଡ଼ ଡାଲି ବାକି ଲେଖନ୍ତୁ',
+    },
+    {
+      label: 'କମ୍ ଷ୍ଟକ୍ ଦେଖନ୍ତୁ',
+      command: 'ଦୋକାନରେ କେଉଁ ଜିନିଷର ଷ୍ଟକ୍ କମ୍ ଅଛି କୁହନ୍ତୁ',
+    },
+    {
+      label: 'ବାକି ଜମା',
+      command: 'କବିତା ଗୌଡ଼ାଙ୍କ ଖାତାରେ 500 ଟଙ୍କା ୟୁପିଆଇ ଜମା କରନ୍ତୁ',
+    },
+  ],
   hinglish: [
     {
       label: 'Restock Fortune Oil',
@@ -126,6 +364,20 @@ const KIRANA_SAMPLE_PROMPTS: Record<LanguageMode, Array<{ label: string; command
     {
       label: 'Check Low Stock',
       command: 'Kaunse items low stock mein hain aur kitna bacha hai?',
+    },
+  ],
+  'en-in': [
+    {
+      label: 'Restock Cooking Oil',
+      command: 'Add 20 litres Fortune oil to inventory stock',
+    },
+    {
+      label: 'Credit Sale (Khata)',
+      command: 'Record 2 packets Tata Salt on credit for Ramesh Sharma',
+    },
+    {
+      label: 'Check Low Stock',
+      command: 'Which items are currently low on stock?',
     },
   ],
 };
@@ -273,7 +525,7 @@ export function LiveTranscript({
             type="text"
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder="Type or speak in Kannada, Hindi, or Hinglish..."
+            placeholder="Type or speak in Hindi, Kannada, Tamil, Telugu, Marathi, Bengali, or English..."
             className="min-h-[40px] flex-1 rounded-lg border border-[#D5CBB9] bg-white px-3.5 py-2 text-sm text-[#241D1A] placeholder:text-[#8E8276] focus:border-[#2D4A3E] focus:outline-none"
           />
           <button

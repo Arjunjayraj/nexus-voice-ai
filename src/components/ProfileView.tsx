@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { CheckCircle2, LogOut, Save, Store, Trash2, Upload, User } from 'lucide-react';
 import type { AuthUser, BusinessType, LanguageMode, ShopProfile } from '../../shared/types.ts';
+import { INDIAN_LANGUAGE_MODES } from '../../shared/languages.ts';
 import { getShopCategoryImage, resolveOwnerAvatar } from '../utils/shopMedia.ts';
 
 interface ProfileViewProps {
@@ -17,13 +18,6 @@ const BUSINESS_TYPES: BusinessType[] = [
   'Medical & Pharmacy',
   'Hardware & Electronics',
   'General Retail',
-];
-
-const LANGUAGE_MODES: Array<{ id: LanguageMode; label: string }> = [
-  { id: 'auto', label: 'Multilingual Auto-Detect' },
-  { id: 'kn', label: 'Kannada (ಕನ್ನಡ)' },
-  { id: 'hi', label: 'Hindi (हिन्दी)' },
-  { id: 'hinglish', label: 'Hinglish' },
 ];
 
 async function compressAvatarFile(file: File): Promise<string> {
@@ -423,7 +417,7 @@ export function ProfileView({
               onChange={(e) => setDefaultLanguage(e.target.value as LanguageMode)}
               className="min-h-[40px] w-full rounded-lg border border-[#D5CBB9] bg-[#FAF8F5] px-3 text-sm text-[#241D1A] focus:border-[#2D4A3E] focus:bg-white focus:outline-none"
             >
-              {LANGUAGE_MODES.map((m) => (
+              {INDIAN_LANGUAGE_MODES.map((m) => (
                 <option key={m.id} value={m.id}>
                   {m.label}
                 </option>

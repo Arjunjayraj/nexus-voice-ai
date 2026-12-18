@@ -277,7 +277,7 @@ export function AuthGate({
               nexus Voice AI
             </h1>
             <p className="mt-0.5 text-xs text-[#665B52]">
-              Kannada · Hindi · Hinglish Voice Operations
+              Multilingual Indian Voice Operations · 12+ Languages
             </p>
           </div>
         </div>

@@ -2,17 +2,7 @@ import { getApp, getApps, initializeApp } from 'firebase/app';
 import { getAuth, GoogleAuthProvider } from 'firebase/auth';
 import { doc, getDocFromServer, getFirestore } from 'firebase/firestore';
 
-declare const __FIREBASE_CONFIG__: {
-  projectId: string;
-  appId: string;
-  apiKey: string;
-  authDomain: string;
-  firestoreDatabaseId: string;
-  storageBucket?: string;
-  messagingSenderId?: string;
-};
-
-const firebaseConfig = __FIREBASE_CONFIG__;
+import firebaseConfig from 'virtual:firebase-config';
 
 export const firebaseApp = getApps().length ? getApp() : initializeApp(firebaseConfig);
 export const auth = getAuth(firebaseApp);

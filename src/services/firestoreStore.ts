@@ -11,6 +11,7 @@ import {
   writeBatch,
   type WriteBatch,
 } from 'firebase/firestore';
+import { normalizeLanguageMode } from '../../shared/languages.ts';
 import { createDefaultShopProfile, createSeedStoreState } from '../../shared/seedData.ts';
 import type {
   AuthUser,
@@ -186,7 +187,7 @@ function buildShopWriteFields(profile: ShopProfile) {
     location: nonEmptyString(profile.location, 'Bengaluru', 200),
     gstin: String(profile.gstin || '').trim().slice(0, 30),
     upiId: String(profile.upiId || '').trim().slice(0, 80),
-    defaultLanguage: profile.defaultLanguage || 'auto',
+    defaultLanguage: normalizeLanguageMode(profile.defaultLanguage),
     lowStockAlertsEnabled: Boolean(profile.lowStockAlertsEnabled),
   };
 }
@@ -272,7 +273,7 @@ export async function loadOrSeedUserShop(user: AuthUser): Promise<StoreDatabaseS
     location: String(shopData.location || 'Jayanagar 4th Block, Bengaluru'),
     gstin: String(shopData.gstin || ''),
     upiId: String(shopData.upiId || ''),
-    defaultLanguage: shopData.defaultLanguage || 'auto',
+    defaultLanguage: normalizeLanguageMode(shopData.defaultLanguage),
     lowStockAlertsEnabled: Boolean(shopData.lowStockAlertsEnabled ?? true),
     updatedAt: toIsoString(shopData.updatedAt),
   };

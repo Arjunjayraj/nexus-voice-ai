@@ -4,6 +4,7 @@ import path from 'path';
 import fs from 'fs';
 import express from 'express';
 import { WebSocketServer, type WebSocket } from 'ws';
+import { isValidLanguageMode, normalizeLanguageMode } from './shared/languages.ts';
 import type { BusinessType, LanguageMode, StoreDatabaseState } from './shared/types.ts';
 import {
   requireAuth,
@@ -86,13 +87,9 @@ async function startServer() {
     const businessType = VALID_BUSINESS_TYPES.includes(body.businessType)
       ? (body.businessType as BusinessType)
       : undefined;
-    const defaultLanguage: LanguageMode | undefined =
-      body.defaultLanguage === 'kn' ||
-      body.defaultLanguage === 'hi' ||
-      body.defaultLanguage === 'hinglish' ||
-      body.defaultLanguage === 'auto'
-        ? body.defaultLanguage
-        : undefined;
+    const defaultLanguage: LanguageMode | undefined = isValidLanguageMode(body.defaultLanguage)
+      ? body.defaultLanguage
+      : undefined;
 
     const result = updateShopProfile(uid, {
       shopName: typeof body.shopName === 'string' ? body.shopName : undefined,
@@ -289,10 +286,7 @@ async function startServer() {
     const uid = req.authUser!.uid;
     const body = req.body ?? {};
     const command = typeof body.command === 'string' ? body.command.trim() : '';
-    const languageMode: LanguageMode =
-      body.languageMode === 'kn' || body.languageMode === 'hi' || body.languageMode === 'hinglish'
-        ? body.languageMode
-        : 'auto';
+    const languageMode: LanguageMode = normalizeLanguageMode(body.languageMode);
 
     if (!command) {
       res.status(400).json({ ok: false, error: 'Command text is required.' });
@@ -378,8 +372,7 @@ async function startServer() {
 
       if (reqUrl.pathname === '/ws/live') {
         const langParam = reqUrl.searchParams.get('lang');
-        const languageMode: LanguageMode =
-          langParam === 'kn' || langParam === 'hi' || langParam === 'hinglish' ? langParam : 'auto';
+        const languageMode: LanguageMode = normalizeLanguageMode(langParam);
         liveWss.handleUpgrade(request, socket, head, (ws) => {
           void handleLiveVoiceConnection(ws, user.uid, languageMode);
         });

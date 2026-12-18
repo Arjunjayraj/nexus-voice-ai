@@ -40,7 +40,7 @@ service cloud.firestore {
     }
 
     function validLanguage(val) {
-      return val in ['auto', 'kn', 'hi', 'hinglish'];
+      return val in ['auto', 'kn', 'hi', 'hinglish', 'ta', 'te', 'ml', 'mr', 'gu', 'bn', 'pa', 'or', 'en-in'];
     }
 
     function isValidShop(data, shopId) {

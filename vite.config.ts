@@ -2,9 +2,9 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import fs from 'fs';
 import path from 'path';
-import {defineConfig} from 'vite';
+import {defineConfig, loadEnv} from 'vite';
 
-function loadFirebaseClientConfig() {
+function loadFirebaseClientConfig(env: Record<string, string>) {
   const localConfigPath = path.resolve(__dirname, 'firebase-applet-config.json');
   if (fs.existsSync(localConfigPath)) {
     try {
@@ -14,24 +14,41 @@ function loadFirebaseClientConfig() {
     }
   }
   return {
-    projectId: process.env.VITE_FIREBASE_PROJECT_ID || '',
-    appId: process.env.VITE_FIREBASE_APP_ID || '',
-    apiKey: process.env.VITE_FIREBASE_API_KEY || '',
-    authDomain: process.env.VITE_FIREBASE_AUTH_DOMAIN || '',
-    firestoreDatabaseId: process.env.VITE_FIREBASE_DATABASE_ID || '(default)',
-    storageBucket: process.env.VITE_FIREBASE_STORAGE_BUCKET || '',
-    messagingSenderId: process.env.VITE_FIREBASE_MESSAGING_SENDER_ID || '',
+    projectId: env.VITE_FIREBASE_PROJECT_ID || process.env.VITE_FIREBASE_PROJECT_ID || '',
+    appId: env.VITE_FIREBASE_APP_ID || process.env.VITE_FIREBASE_APP_ID || '',
+    apiKey: env.VITE_FIREBASE_API_KEY || process.env.VITE_FIREBASE_API_KEY || '',
+    authDomain: env.VITE_FIREBASE_AUTH_DOMAIN || process.env.VITE_FIREBASE_AUTH_DOMAIN || '',
+    firestoreDatabaseId:
+      env.VITE_FIREBASE_DATABASE_ID || process.env.VITE_FIREBASE_DATABASE_ID || '(default)',
+    storageBucket:
+      env.VITE_FIREBASE_STORAGE_BUCKET || process.env.VITE_FIREBASE_STORAGE_BUCKET || '',
+    messagingSenderId:
+      env.VITE_FIREBASE_MESSAGING_SENDER_ID || process.env.VITE_FIREBASE_MESSAGING_SENDER_ID || '',
   };
 }
 
-export default defineConfig(() => {
+export default defineConfig(({mode}) => {
+  const env = loadEnv(mode, __dirname, '');
+  const virtualFirebaseId = 'virtual:firebase-config';
+  const resolvedVirtualFirebaseId = `\0${virtualFirebaseId}`;
+
   return {
-    define: {
-      __FIREBASE_CONFIG__: JSON.stringify(loadFirebaseClientConfig()),
-    },
     plugins: [
       react(),
       tailwindcss(),
+      {
+        name: 'firebase-client-config-virtual',
+        resolveId(id) {
+          if (id === virtualFirebaseId) {
+            return resolvedVirtualFirebaseId;
+          }
+        },
+        load(id) {
+          if (id === resolvedVirtualFirebaseId) {
+            return `export default ${JSON.stringify(loadFirebaseClientConfig(env))};`;
+          }
+        },
+      },
       // Copies src/assets into dist/ so root-relative URLs like
       // "/src/assets/images/..." (e.g. generate_image output) still resolve
       // in production builds. Do not remove.

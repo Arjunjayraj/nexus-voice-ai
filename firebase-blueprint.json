@@ -52,7 +52,7 @@
         },
         "defaultLanguage": {
           "type": "string",
-          "enum": ["auto", "kn", "hi", "hinglish"],
+          "enum": ["auto", "kn", "hi", "hinglish", "ta", "te", "ml", "mr", "gu", "bn", "pa", "or", "en-in"],
           "description": "Preferred speech recognition and reply language."
         },
         "lowStockAlertsEnabled": {

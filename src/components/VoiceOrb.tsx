@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
-import { Hand, Mic, MicOff, PhoneOff, Volume2 } from 'lucide-react';
+import { Hand, Languages, Mic, MicOff, PhoneOff, Volume2 } from 'lucide-react';
+import { getLanguageOption, INDIAN_LANGUAGE_MODES } from '../../shared/languages.ts';
 import type { LanguageMode } from '../../shared/types.ts';
 import type { LiveCaption, VoiceStatus } from '../hooks/useLiveVoice.ts';
 
@@ -18,13 +19,6 @@ interface VoiceOrbProps {
   onToggleMute: () => void;
   getFrequencyBands: (count?: number) => Uint8Array;
 }
-
-const LANGUAGE_OPTIONS: Array<{ id: LanguageMode; label: string }> = [
-  { id: 'auto', label: 'Auto Detect' },
-  { id: 'kn', label: 'ಕನ್ನಡ' },
-  { id: 'hi', label: 'हिन्दी' },
-  { id: 'hinglish', label: 'Hinglish' },
-];
 
 export function VoiceOrb({
   shopName,
@@ -191,13 +185,17 @@ export function VoiceOrb({
     }
   };
 
+  const activeLanguage = getLanguageOption(languageMode);
+
   const statusText =
     status === 'connecting'
       ? 'Waking nexus Voice Agent...'
       : status === 'listening'
         ? isMuted
           ? 'Microphone muted · Tap to unmute'
-          : 'Listening · Speak naturally in Kannada, Hindi, or Hinglish'
+          : languageMode === 'auto'
+            ? 'Listening · Speak naturally in any Indian language'
+            : `Listening · ${activeLanguage.englishName} (${activeLanguage.nativeName})`
         : status === 'thinking'
           ? 'Executing verified store operation...'
           : status === 'speaking'
@@ -218,27 +216,50 @@ export function VoiceOrb({
           </p>
         </div>
 
-        <div
-          role="group"
-          aria-label="Preferred speech language"
-          className="flex items-center gap-1 rounded-lg border border-[#E4DDD0] bg-[#F1ECE1] p-1"
-        >
-          {LANGUAGE_OPTIONS.map((opt) => (
-            <button
-              key={opt.id}
-              type="button"
-              onClick={() => onLanguageChange(opt.id)}
+        <div className="flex items-center gap-1 rounded-lg border border-[#E4DDD0] bg-[#F1ECE1] p-1">
+          <button
+            type="button"
+            onClick={() => onLanguageChange('auto')}
+            disabled={isSessionActive}
+            title={
+              isSessionActive
+                ? 'End session to switch language mode'
+                : 'Auto-detect any Indian language'
+            }
+            className={`whitespace-nowrap shrink-0 rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-[#2D4A3E] ${
+              languageMode === 'auto'
+                ? 'bg-white text-[#241D1A] shadow-xs'
+                : 'text-[#665B52] hover:text-[#241D1A] disabled:opacity-50'
+            }`}
+          >
+            Auto Detect
+          </button>
+
+          <div className="relative flex items-center">
+            <Languages className="pointer-events-none absolute left-2 h-3.5 w-3.5 text-[#2D4A3E]" />
+            <select
+              aria-label="Preferred speech language"
+              value={languageMode}
               disabled={isSessionActive}
-              title={isSessionActive ? 'End session to switch language mode' : `Switch to ${opt.label}`}
-              className={`whitespace-nowrap shrink-0 rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-[#2D4A3E] ${
-                languageMode === opt.id
+              onChange={(e) => onLanguageChange(e.target.value as LanguageMode)}
+              title={
+                isSessionActive
+                  ? 'End session to switch language mode'
+                  : 'Select an Indian speech language'
+              }
+              className={`min-h-[30px] max-w-[190px] cursor-pointer rounded-md border-0 py-1 pl-7 pr-2 text-xs font-medium transition-colors focus:outline-none focus-visible:outline-2 focus-visible:outline-[#2D4A3E] disabled:cursor-not-allowed disabled:opacity-50 ${
+                languageMode !== 'auto'
                   ? 'bg-white text-[#241D1A] shadow-xs'
-                  : 'text-[#665B52] hover:text-[#241D1A] disabled:opacity-50'
+                  : 'bg-transparent text-[#4C423B] hover:text-[#241D1A]'
               }`}
             >
-              {opt.label}
-            </button>
-          ))}
+              {INDIAN_LANGUAGE_MODES.map((opt) => (
+                <option key={opt.id} value={opt.id}>
+                  {opt.id === 'auto' ? 'All 12+ Languages' : opt.label}
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
       </div>
 

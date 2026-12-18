@@ -1,5 +1,6 @@
 import { randomUUID } from 'crypto';
 import { Type, type FunctionDeclaration } from '@google/genai';
+import { buildLanguageInstruction } from '../../shared/languages.ts';
 import type { LanguageMode, ToolExecutionEvent } from '../../shared/types.ts';
 import {
   getCustomerLedger,
@@ -18,7 +19,7 @@ export const nexusFunctionDeclarations: FunctionDeclaration[] = [
   {
     name: 'check_inventory',
     description:
-      'Search or list store inventory items, stock quantities, and prices. Supports English, Kannada, and Hindi item names.',
+      'Search or list store inventory items, stock quantities, and prices. Supports English and Indian regional language item names (Hindi, Kannada, Tamil, Telugu, Malayalam, Marathi, Gujarati, Bengali, Punjabi, Odia).',
     parameters: {
       type: Type.OBJECT,
       properties: {
@@ -78,7 +79,8 @@ export const nexusFunctionDeclarations: FunctionDeclaration[] = [
         },
         language: {
           type: Type.STRING,
-          description: 'Detected spoken language: Kannada, Hindi, Hinglish, or English.',
+          description:
+            'Detected spoken language (e.g. Hindi, Kannada, Tamil, Telugu, Malayalam, Marathi, Gujarati, Bengali, Punjabi, Odia, Hinglish, or English).',
         },
       },
       required: ['itemQuery', 'operation', 'quantity'],
@@ -123,7 +125,8 @@ export const nexusFunctionDeclarations: FunctionDeclaration[] = [
         },
         language: {
           type: Type.STRING,
-          description: 'Detected language of instruction: Kannada, Hindi, Hinglish, or English.',
+          description:
+            'Detected spoken language of instruction (e.g. Hindi, Kannada, Tamil, Telugu, Malayalam, Marathi, Gujarati, Bengali, Punjabi, Odia, Hinglish, or English).',
         },
       },
       required: ['items', 'paymentMethod'],
@@ -267,14 +270,7 @@ export const nexusFunctionDeclarations: FunctionDeclaration[] = [
 
 export function buildSystemInstruction(uid: string, languageMode: LanguageMode = 'auto'): string {
   const profile = getShopProfile(uid);
-  const langPreference =
-    languageMode === 'kn'
-      ? 'Primary preferred language: Kannada (ಕನ್ನಡ). Reply naturally in clear spoken Kannada unless the user explicitly switches language.'
-      : languageMode === 'hi'
-        ? 'Primary preferred language: Hindi (हिन्दी). Reply naturally in clear spoken Hindi unless the user explicitly switches language.'
-        : languageMode === 'hinglish'
-          ? 'Primary preferred language: Hinglish (natural conversational Hindi-English mix used by Indian shop owners).'
-          : 'Language Mode: Multilingual Auto-Detect. Seamlessly understand and reply in the same language the shopkeeper speaks — Kannada (ಕನ್ನಡ), Hindi (हिन्दी), Hinglish, or Indian English.';
+  const langPreference = buildLanguageInstruction(languageMode);
 
   return `You are nexus Voice AI, a fast, responsive, conversational voice operations agent (like Siri or Alexa) built for "${profile.shopName}" (${profile.businessType}) located in ${profile.location}. The owner's name is ${profile.ownerName}${profile.upiId ? ` and store UPI ID is ${profile.upiId}` : ''}.
 
@@ -285,10 +281,10 @@ Core Voice & Operations Rules:
 2. You manage real inventory/menu stock, sales, wholesale purchases, customer credit ledger (khata/udhaar/udri), daily sales reports, and low-stock alerts via your backend tools.
 3. ALWAYS invoke the appropriate backend tool(s) before answering operational requests or making changes. Never guess stock levels, totals, or customer balances.
 4. CRITICAL VERIFICATION RULE: NEVER claim a sale, stock update, purchase, or credit payment succeeded unless the backend tool response explicitly contains "confirmed": true. If "confirmed": false or an error is returned (e.g., insufficient stock, unknown item, missing customer name, overpayment), clearly tell the shopkeeper the exact backend reason and ask how they want to proceed.
-5. Retail & hospitality vocabulary mapping:
-   - "udhaar", "udri", "khata", "credit", "ಬಾಕಿ", "ಉದ್ರಿ", "उधार" -> paymentMethod: "credit" (must include customerName; if customerName is missing for a credit sale, ask briefly for the customer's name before calling record_sale).
-   - "PhonePe", "GPay", "Paytm", "QR", "UPI", "online" -> paymentMethod: "upi".
-   - "cash", "nagad", "ನಗದು", "नकद" -> paymentMethod: "cash".
+5. Multilingual Indian retail & hospitality vocabulary mapping:
+   - "udhaar", "udri", "udhari", "khata", "credit", "baaki", "kadan", "appu", "kadam", "baki", "dhar", "ಬಾಕಿ", "ಉದ್ರಿ", "उधार", "कदन", "కడన్", "अप्पु", "കടം", "उधारी", "বাকি" -> paymentMethod: "credit" (must include customerName; if customerName is missing for a credit sale, ask briefly for the customer's name before calling record_sale).
+   - "PhonePe", "GPay", "Paytm", "BHIM", "QR", "UPI", "online" -> paymentMethod: "upi".
+   - "cash", "nagad", "rokkam", "panam", "dabbu", "paisa", "ನಗದು", "नकद", "रोख" -> paymentMethod: "cash".
 6. Give crisp spoken confirmations mentioning the exact ₹ amount, updated stock or khata balance, and any low-stock warning returned by the backend.`;
 }
 
